@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smash & Rally — Architectural Drawings</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Shell UI — dark charcoal */
+  --shell:      #111009;
+  --shell2:     #1a1812;
+  --border:     #2e2b22;
+  --muted:      #6b6450;
+  --dim:        #4a4438;
+  --bright:     #e8e0cc;
+  --accent:     #c84b1a;
+
+  /* Drawing paper */
+  --paper:      #f5f0e2;
+  --paper2:     #ede8d6;
+  --ink:        #1c1812;
+  --ink2:       #3a3428;
+  --dim-line:   #9a9080;
+  --grid-dot:   #d8d0b8;
+
+  /* Court colours */
+  --badm-green: #1a4a1c;
+  --badm-line:  #2a6a2c;
+  --pickle-blue:#0a3a78;
+  --pickle-nvz: #c8daf0;
+  --cafe-amber: #7a4810;
+  --steel-blue: #3a5a7a;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; overflow:hidden; background:var(--shell); font-family:'DM Sans', sans-serif; color:var(--bright); }
+
+/* ═══ APP SHELL ═══ */
+.app { display:flex; flex-direction:column; height:100vh; }
+
+/* ═══ HEADER ═══ */
+.header {
+  flex-shrink:0;
+  background:var(--shell2);
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:stretch;
+  height:56px;
+}
+.header-brand {
+  display:flex; align-items:center; gap:14px;
+  padding:0 28px;
+  border-right:1px solid var(--border);
+}
+.brand-mark {
+  width:32px; height:32px;
+  background:var(--accent);
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Cormorant Garamond', serif;
+  font-size:16px; font-weight:600; color:#fff;
+  letter-spacing:1px;
+}
+.brand-text { line-height:1.1; }
+.brand-name {
+  font-family:'Cormorant Garamond', serif;
+  font-size:15px; font-weight:600; letter-spacing:3px;
+  color:var(--bright); text-transform:uppercase;
+}
+.brand-sub {
+  font-family:'IBM Plex Mono', monospace;
+  font-size:8px; letter-spacing:2px; color:var(--muted);
+}
+.header-meta {
+  display:flex; align-items:center;
+  padding:0 24px;
+  font-family:'IBM Plex Mono', monospace;
+  font-size:8px; color:var(--dim); letter-spacing:1px; line-height:1.8;
+  border-right:1px solid var(--border);
+}
+.header-meta strong { color:var(--muted); display:block; }
+.header-status {
+  margin-left:auto;
+  display:flex; align-items:center; gap:8px;
+  padding:0 24px;
+  font-family:'IBM Plex Mono', monospace; font-size:8px; color:var(--dim);
+}
+.status-dot { width:6px; height:6px; border-radius:50%; background:#3a8a3a; animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* ═══ TABS ═══ */
+.tabs {
+  flex-shrink:0;
+  background:var(--shell2);
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:stretch;
+  padding:0 20px;
+  gap:2px;
+}
+.tab {
+  font-family:'IBM Plex Mono', monospace; font-size:9px; letter-spacing:2px;
+  color:var(--muted); cursor:pointer; user-select:none;
+  padding:0 18px; height:38px;
+  display:flex; align-items:center;
+  border-bottom:2px solid transparent; margin-bottom:-1px;
+  transition:color .15s, border-color .15s;
+  white-space:nowrap;
+}
+.tab:hover { color:var(--bright); }
+.tab.active { color:var(--accent); border-bottom-color:var(--accent); }
+
+/* ═══ VIEWPORT ═══ */
+.viewport {
+  flex:1; overflow:auto;
+  background:var(--shell);
+  display:flex; align-items:flex-start; justify-content:center;
+}
+
+/* ═══ DRAWING SHEET (cream paper) ═══ */
+.sheet-wrap {
+  display:none; width:100%;
+  align-items:flex-start; justify-content:center;
+  padding:32px;
+}
+.sheet-wrap.active { display:flex; }
+
+.sheet {
+  background:var(--paper);
+  position:relative;
+  box-shadow: 0 4px 40px rgba(0,0,0,.7), 0 0 0 1px rgba(0,0,0,.3);
+  /* subtle paper grain */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+}
+
+/* ═══ ELEVATION PANEL (dark cinematic) ═══ */
+.elev-wrap {
+  display:none; width:100%; flex-direction:column;
+  padding:32px 40px 60px;
+  gap:0;
+}
+.elev-wrap.active { display:flex; }
+.elev-section {
+  font-family:'IBM Plex Mono', monospace; font-size:8px;
+  letter-spacing:4px; color:var(--accent); text-transform:uppercase;
+  padding:28px 0 10px;
+}
+.elev-section:first-child { padding-top:0; }
+.elev-card {
+  background:#070706;
+  border:1px solid var(--border);
+  position:relative; overflow:hidden;
+}
+.elev-label {
+  position:absolute; top:0; left:0;
+  font-family:'IBM Plex Mono', monospace; font-size:7px;
+  letter-spacing:3px; color:var(--dim);
+  padding:8px 14px;
+  background:rgba(0,0,0,.5);
+  z-index:2;
+}
+.elev-grid { display:grid; gap:2px; }
+.elev-grid.two { grid-template-columns:1fr 1fr; }
+
+/* ═══ REVENUE PANEL ═══ */
+.rev-wrap {
+  display:none; width:100%; flex-direction:column;
+  padding:32px 40px 60px; gap:0;
+}
+.rev-wrap.active { display:flex; }
+.rev-cards {
+  display:grid; grid-template-columns:repeat(auto-fill, minmax(260px,1fr));
+  gap:1px; background:var(--border);
+}
+.rev-card {
+  background:var(--shell2); padding:24px 26px;
+  transition:background .2s;
+  position:relative; overflow:hidden;
+}
+.rev-card::after {
+  content:''; position:absolute; left:0; top:0; bottom:0;
+  width:2px; background:var(--accent); opacity:0; transition:opacity .2s;
+}
+.rev-card:hover { background:#1e1c14; }
+.rev-card:hover::after { opacity:1; }
+.rc-n { font-family:'Cormorant Garamond',serif; font-size:48px; color:var(--border); line-height:1; font-weight:600; }
+.rc-title { font-family:'IBM Plex Mono',monospace; font-size:9px; letter-spacing:2px; color:var(--muted); margin:4px 0 6px; }
+.rc-value { font-family:'Cormorant Garamond',serif; font-size:28px; color:#c8a438; letter-spacing:1px; font-weight:600; }
+.rc-note { font-size:11px; color:var(--dim); margin-top:6px; line-height:1.6; }
+.rev-total {
+  background:var(--accent); padding:24px 32px;
+  display:flex; justify-content:space-between; align-items:center;
+  margin-top:2px;
+}
+.rt-label { font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:3px; color:rgba(255,255,255,.7); }
+.rt-val { font-family:'Cormorant Garamond',serif; font-size:44px; color:#fff; font-weight:600; }
+.rt-sub { font-family:'IBM Plex Mono',monospace; font-size:8px; color:rgba(255,255,255,.5); margin-top:2px; }
+.notes-grid { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--border); margin-top:2px; }
+.note-card { background:var(--shell2); padding:22px 24px; }
+.note-card h4 { font-family:'IBM Plex Mono',monospace; font-size:8px; letter-spacing:3px; color:var(--accent); margin-bottom:12px; }
+.note-card li { font-size:11px; color:var(--dim); line-height:2.1; list-style:none; padding-left:12px; position:relative; }
+.note-card li::before { content:'—'; position:absolute; left:0; color:var(--steel-blue); }
+
+@media(max-width:768px){
+  .header-meta { display:none; }
+  .sheet-wrap, .elev-wrap, .rev-wrap { padding:16px; }
+  .elev-grid.two, .notes-grid { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-brand">
+    <div class="brand-mark">S&R</div>
+    <div class="brand-text">
+      <div class="brand-name">Smash &amp; Rally</div>
+      <div class="brand-sub">SPORTS COMPLEX · CHENNAI</div>
+    </div>
+  </div>
+  <div class="header-meta">
+    <div>
+      <strong>SITE</strong>
+      R.S. 19 / BLOCK 56 / PULIYUR · EGMORE-NUNGAMBAKKAM<br>
+      PLOT 48FT × 102.6FT &nbsp;|&nbsp; USABLE 42FT × 87.6FT
+    </div>
+  </div>
+  <div class="header-status">
+    <div class="status-dot"></div>
+    <span>PRELIMINARY SCHEMATIC v5 · MAR 2026</span>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="show('gf',this)">A0 — SITE / GF</div>
+  <div class="tab" onclick="show('l1',this)">A1 — L1 BADMINTON</div>
+  <div class="tab" onclick="show('l2',this)">A2 — L2 PICKLEBALL</div>
+  <div class="tab" onclick="show('l3',this)">A3 — L3 CAFÉ</div>
+  <div class="tab" onclick="show('sec',this)">A4 — SECTION</div>
+  <div class="tab" onclick="show('img',this)">🏙 IMAGES</div>
+  <div class="tab" onclick="show('rev',this)">₹ REVENUE</div>
+</div>
+
+<!-- VIEWPORT -->
+<div class="viewport">
+
+<!-- ═══════════════════════════════════════════════════════
+  A0 — GROUND FLOOR / SITE PLAN
+  Scale: 1ft = 8px
+  Plot: 48ft = 384px wide, 102.6ft = 821px deep
+  Building: 42ft = 336px wide, 87.6ft = 701px deep
+  Canvas: 600w × 920h
+  Building position: x=132→468, y=60→761 (plot)
+  Usable: x=156→492, y=100→801 ... let me recalc
+  
+  Plot left edge from canvas: (600-384)/2 = 108. So plot x=108→492.
+  Setbacks: left/right 3ft=24px → building x=132→468 (336px=42ft ✅)
+  Front 10ft=80px, rear 5ft=40px → building y=100→801... 
+  wait plot is 102.6ft=821px. y=60 to y=881. too tall.
+  
+  Better: show only the building, not full plot.
+  Canvas 600×920. Building fills it with 60px margins:
+  Building x=60→396 (336px). y=60→761 (701px). ✅
+  
+  Zones (building interior, from top = rear):
+    Rear store: y=60→234 (174px = 21.75ft)
+    Court zone: y=234→585 (351px = 43.875ft ≈ 43.9ft ✅)
+    Front lobby: y=585→761 (176px = 22ft ✅)
+  
+  Courts (inside court zone):
+    Left court: x=60→220 (160px = 20ft)
+    Divider: x=220→236 (16px = 2ft)
+    Right court: x=236→396 (160px = 20ft)
+    TOTAL = 336px = 42ft ✅
+═══════════════════════════════════════════════════════ -->
+<div class="sheet-wrap active" id="gf">
+<div class="sheet">
+<svg viewBox="0 0 600 920" width="600" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <!-- Grid dots (drafting grid) -->
+  <pattern id="gdot" width="40" height="40" patternUnits="userSpaceOnUse">
+    <circle cx="20" cy="20" r="0.8" fill="#ccc4a8"/>
+    <circle cx="0" cy="0" r="0.8" fill="#ccc4a8"/>
+    <circle cx="40" cy="0" r="0.8" fill="#ccc4a8"/>
+    <circle cx="0" cy="40" r="0.8" fill="#ccc4a8"/>
+    <circle cx="40" cy="40" r="0.8" fill="#ccc4a8"/>
+  </pattern>
+  <!-- 5ft module lines (40px) -->
+  <pattern id="g5" width="40" height="40" patternUnits="userSpaceOnUse">
+    <path d="M40 0L0 0 0 40" fill="none" stroke="#e0d8c0" stroke-width="0.3"/>
+  </pattern>
+  <!-- setback hatch -->
+  <pattern id="hatcha" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <line x1="0" y1="0" x2="0" y2="7" stroke="#c8c0a0" stroke-width="1.2"/>
+  </pattern>
+  <!-- column concrete hatch -->
+  <pattern id="conc" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <line x1="0" y1="0" x2="0" y2="5" stroke="#2a2418" stroke-width="1.8"/>
+  </pattern>
+  <!-- dim arrow -->
+  <marker id="da" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto">
+    <path d="M0,0 L6,3 L0,6" fill="none" stroke="#9a9080" stroke-width="1"/>
+  </marker>
+  <marker id="dar" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="auto">
+    <path d="M6,0 L0,3 L6,6" fill="none" stroke="#9a9080" stroke-width="1"/>
+  </marker>
+  <marker id="da-red" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto">
+    <path d="M0,0 L6,3 L0,6" fill="none" stroke="#c84b1a" stroke-width="1"/>
+  </marker>
+  <marker id="dar-red" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="auto">
+    <path d="M6,0 L0,3 L6,6" fill="none" stroke="#c84b1a" stroke-width="1"/>
+  </marker>
+</defs>
+
+<!-- Paper -->
+<rect width="600" height="920" fill="#f5f0e2"/>
+<rect x="18" y="18" width="564" height="884" fill="#f5f0e2" stroke="#c8c0a0" stroke-width="0.5"/>
+<rect x="22" y="22" width="556" height="876" fill="url(#g5)"/>
+
+<!-- ── SETBACK ZONES (hatched) ── -->
+<!-- Sides 3ft=24px: x=60→84 and x=372→396 -->
+<rect x="60" y="60" width="24" height="701" fill="url(#hatcha)" opacity="0.55"/>
+<rect x="372" y="60" width="24" height="701" fill="url(#hatcha)" opacity="0.55"/>
+<!-- Rear 5ft=40px: y=60→100 -->
+<rect x="60" y="60" width="336" height="40" fill="url(#hatcha)" opacity="0.45"/>
+<!-- Front 10ft=80px: y=681→761 -->
+<rect x="60" y="681" width="336" height="80" fill="url(#hatcha)" opacity="0.45"/>
+
+<!-- Plot boundary (dashed) -->
+<rect x="60" y="60" width="336" height="741" fill="none" stroke="#b0a888" stroke-width="0.8" stroke-dasharray="10,5"/>
+<!-- setback text -->
+<text x="72" y="86" font-family="IBM Plex Mono" font-size="6.5" fill="#a09878">5FT REAR</text>
+<text x="70" y="730" font-family="IBM Plex Mono" font-size="6" fill="#a09878" transform="rotate(-90,70,730)">10FT FRONT SETBACK</text>
+
+<!-- ── BUILDING FOOTPRINT 42×87.6ft ── -->
+<rect x="84" y="100" width="336" height="701" fill="#ece6d0" stroke="#2a2418" stroke-width="2"/>
+
+<!-- ── RCC STILT COLUMNS (concrete hatch) ── -->
+<!-- 3 col lines × 7 rows. x=84,252,420 — y every 100px from 100: 100,200,300,400,500,600,700 -->
+<g>
+  <g fill="url(#conc)" stroke="#1c1812" stroke-width="1">
+    <!-- Col line 1 (x=84): 7 columns -->
+    <rect x="76" y="92" width="16" height="16"/>
+    <rect x="76" y="192" width="16" height="16"/>
+    <rect x="76" y="292" width="16" height="16"/>
+    <rect x="76" y="392" width="16" height="16"/>
+    <rect x="76" y="492" width="16" height="16"/>
+    <rect x="76" y="592" width="16" height="16"/>
+    <rect x="76" y="692" width="16" height="16"/>
+    <!-- Col line 2 (x=252): 7 columns -->
+    <rect x="244" y="92" width="16" height="16"/>
+    <rect x="244" y="192" width="16" height="16"/>
+    <rect x="244" y="292" width="16" height="16"/>
+    <rect x="244" y="392" width="16" height="16"/>
+    <rect x="244" y="492" width="16" height="16"/>
+    <rect x="244" y="592" width="16" height="16"/>
+    <rect x="244" y="692" width="16" height="16"/>
+    <!-- Col line 3 (x=420): 7 columns -->
+    <rect x="412" y="92" width="16" height="16"/>
+    <rect x="412" y="192" width="16" height="16"/>
+    <rect x="412" y="292" width="16" height="16"/>
+    <rect x="412" y="392" width="16" height="16"/>
+    <rect x="412" y="492" width="16" height="16"/>
+    <rect x="412" y="592" width="16" height="16"/>
+    <rect x="412" y="692" width="16" height="16"/>
+  </g>
+  <text x="64" y="100" font-family="IBM Plex Mono" font-size="6" fill="#5a7a9a">RCC</text>
+  <text x="64" y="108" font-family="IBM Plex Mono" font-size="6" fill="#5a7a9a">COL</text>
+  <line x1="82" y1="100" x2="76" y2="100" stroke="#5a7a9a" stroke-width="0.7"/>
+</g>
+
+<!-- ── DRIVE AISLE centre 18ft=144px: x=174→318 ── -->
+<rect x="174" y="100" width="144" height="581" fill="#e6e0ca" stroke="#b0a888" stroke-width="0.5" stroke-dasharray="2,2"/>
+<!-- centreline -->
+<line x1="246" y1="100" x2="246" y2="681" stroke="#b0a888" stroke-width="0.6" stroke-dasharray="12,5,2,5"/>
+<text x="246" y="408" font-family="IBM Plex Mono" font-size="6.5" fill="#b0a888" text-anchor="middle" transform="rotate(-90,246,408)">VEHICLE AISLE  18FT CLEAR</text>
+
+<!-- ── PARKING BAYS (4L + 4R) ── -->
+<!-- Left bays: x=86→172 (86px≈10.75ft wide), 4 bays each 145px tall... tight. Use 3 per side at h=126px -->
+<!-- Let's do 4 bays each: h=(581/4)=145px. w=86px -->
+<g fill="#e8e2cc" stroke="#b0a888" stroke-width="0.7">
+  <rect x="86" y="102" width="86" height="143"/><rect x="86" y="247" width="86" height="143"/>
+  <rect x="86" y="392" width="86" height="143"/><rect x="86" y="537" width="86" height="142"/>
+  <rect x="320" y="102" width="86" height="143"/><rect x="320" y="247" width="86" height="143"/>
+  <rect x="320" y="392" width="86" height="143"/><rect x="320" y="537" width="86" height="142"/>
+</g>
+<!-- Car silhouettes -->
+<g fill="#ddd8c0" stroke="#c0b898" stroke-width="0.5">
+  <rect x="92" y="108" width="74" height="131" rx="7"/><rect x="92" y="253" width="74" height="131" rx="7"/>
+  <rect x="92" y="398" width="74" height="131" rx="7"/><rect x="92" y="543" width="74" height="130" rx="7"/>
+  <rect x="326" y="108" width="74" height="131" rx="7"/><rect x="326" y="253" width="74" height="131" rx="7"/>
+  <rect x="326" y="398" width="74" height="131" rx="7"/><rect x="326" y="543" width="74" height="130" rx="7"/>
+</g>
+<!-- Windscreen lines -->
+<g stroke="#c8c0a8" stroke-width="0.5">
+  <line x1="98" y1="122" x2="160" y2="122"/><line x1="98" y1="225" x2="160" y2="225"/>
+  <line x1="98" y1="267" x2="160" y2="267"/><line x1="98" y1="370" x2="160" y2="370"/>
+  <line x1="98" y1="412" x2="160" y2="412"/><line x1="98" y1="515" x2="160" y2="515"/>
+  <line x1="98" y1="557" x2="160" y2="557"/><line x1="98" y1="659" x2="160" y2="659"/>
+  <line x1="332" y1="122" x2="394" y2="122"/><line x1="332" y1="225" x2="394" y2="225"/>
+  <line x1="332" y1="267" x2="394" y2="267"/><line x1="332" y1="370" x2="394" y2="370"/>
+  <line x1="332" y1="412" x2="394" y2="412"/><line x1="332" y1="515" x2="394" y2="515"/>
+  <line x1="332" y1="557" x2="394" y2="557"/><line x1="332" y1="659" x2="394" y2="659"/>
+</g>
+<g font-family="IBM Plex Mono" font-size="7" fill="#b0a888" text-anchor="middle">
+  <text x="129" y="178">P1</text><text x="129" y="323">P2</text>
+  <text x="129" y="468">P3</text><text x="129" y="607">P4</text>
+  <text x="363" y="178">P5</text><text x="363" y="323">P6</text>
+  <text x="363" y="468">P7</text><text x="363" y="607">P8</text>
+</g>
+
+<!-- ── SERVICES ZONE y=681→801 ── -->
+<line x1="84" y1="681" x2="420" y2="681" stroke="#2a2418" stroke-width="1.5"/>
+<!-- Reception -->
+<rect x="86" y="683" width="150" height="116" fill="#e4dec8" stroke="#2a2418" stroke-width="1"/>
+<text x="161" y="733" font-family="IBM Plex Mono" font-size="8" fill="#2a2418" text-anchor="middle" font-weight="700">RECEPTION</text>
+<text x="161" y="745" font-family="IBM Plex Mono" font-size="8" fill="#2a2418" text-anchor="middle">+ PRO SHOP</text>
+<text x="161" y="757" font-family="IBM Plex Mono" font-size="6.5" fill="#9a9080" text-anchor="middle">EQUIPMENT RENTAL</text>
+<!-- Toilet -->
+<rect x="240" y="683" width="80" height="52" fill="#e8e2cc" stroke="#2a2418" stroke-width="0.8"/>
+<text x="280" y="713" font-family="IBM Plex Mono" font-size="7" fill="#5a5040" text-anchor="middle">TOILET</text>
+<!-- Electrical -->
+<rect x="240" y="737" width="80" height="62" fill="#e8e2cc" stroke="#2a2418" stroke-width="0.8"/>
+<text x="280" y="770" font-family="IBM Plex Mono" font-size="7" fill="#5a5040" text-anchor="middle">ELEC+STORE</text>
+<!-- Stair -->
+<rect x="324" y="683" width="94" height="116" fill="#ddd8c0" stroke="#2a2418" stroke-width="1.2"/>
+<g stroke="#9a9080" stroke-width="0.7"><line x1="324" y1="698" x2="418" y2="698"/><line x1="324" y1="713" x2="418" y2="713"/><line x1="324" y1="728" x2="418" y2="728"/><line x1="324" y1="743" x2="418" y2="743"/><line x1="324" y1="758" x2="418" y2="758"/><line x1="324" y1="773" x2="418" y2="773"/></g>
+<text x="371" y="704" font-family="IBM Plex Mono" font-size="6.5" fill="#9a9080" text-anchor="middle">STAIRCASE</text>
+<rect x="332" y="756" width="28" height="18" fill="#ccc8b0" stroke="#9a9080" stroke-width="0.7"/>
+<text x="346" y="768" font-family="IBM Plex Mono" font-size="5" fill="#9a9080" text-anchor="middle">LIFT</text>
+
+<!-- Forecourt strip -->
+<line x1="84" y1="801" x2="420" y2="801" stroke="#2a2418" stroke-width="1" stroke-dasharray="6,3"/>
+<text x="252" y="820" font-family="IBM Plex Mono" font-size="7" fill="#b0a888" text-anchor="middle">FORECOURT + LANDSCAPING · 10FT</text>
+
+<!-- Road -->
+<rect x="18" y="838" width="564" height="46" fill="#e8e2cc" stroke="#c8c0a0" stroke-width="0.5"/>
+<line x1="18" y1="857" x2="582" y2="857" stroke="#b0a888" stroke-width="0.7" stroke-dasharray="20,10"/>
+<text x="300" y="872" font-family="IBM Plex Mono" font-size="8.5" fill="#9a9080" text-anchor="middle" letter-spacing="5">20 FT ROAD</text>
+
+<!-- Entry arrow -->
+<line x1="252" y1="801" x2="252" y2="838" stroke="#c84b1a" stroke-width="1.5"/>
+<polygon points="252,801 246,817 258,817" fill="#c84b1a"/>
+<text x="268" y="825" font-family="IBM Plex Mono" font-size="7" fill="#c84b1a">ENTRY</text>
+
+<!-- ── DIMENSIONS ── -->
+<!-- Width 42ft -->
+<line x1="84" y1="48" x2="420" y2="48" stroke="#9a9080" stroke-width="0.8" marker-start="url(#dar)" marker-end="url(#da)"/>
+<line x1="84" y1="42" x2="84" y2="54" stroke="#9a9080" stroke-width="0.8"/>
+<line x1="420" y1="42" x2="420" y2="54" stroke="#9a9080" stroke-width="0.8"/>
+<rect x="216" y="41" width="72" height="14" fill="#f5f0e2"/>
+<text x="252" y="51" font-family="IBM Plex Mono" font-size="8" fill="#9a9080" text-anchor="middle">42FT USABLE</text>
+
+<!-- Depth right side -->
+<line x1="436" y1="100" x2="436" y2="801" stroke="#9a9080" stroke-width="0.8" marker-start="url(#dar)" marker-end="url(#da)"/>
+<line x1="420" y1="100" x2="442" y2="100" stroke="#9a9080" stroke-width="0.8"/>
+<line x1="420" y1="801" x2="442" y2="801" stroke="#9a9080" stroke-width="0.8"/>
+<rect x="424" y="430" width="66" height="11" fill="#f5f0e2" transform="rotate(-90,457,435)"/>
+<text x="457" y="435" font-family="IBM Plex Mono" font-size="8" fill="#9a9080" text-anchor="middle" transform="rotate(-90,457,435)">87.6FT USABLE DEPTH</text>
+
+<!-- Zone dims on left -->
+<line x1="50" y1="681" x2="50" y2="801" stroke="#c0b898" stroke-width="0.6" marker-start="url(#dar)" marker-end="url(#da)"/>
+<line x1="44" y1="681" x2="56" y2="681" stroke="#c0b898" stroke-width="0.6"/>
+<line x1="44" y1="801" x2="56" y2="801" stroke="#c0b898" stroke-width="0.6"/>
+<text x="38" y="743" font-family="IBM Plex Mono" font-size="6" fill="#c0b898" text-anchor="middle" transform="rotate(-90,38,743)">SRVCS 17FT</text>
+
+<!-- ── NORTH ARROW ── -->
+<g transform="translate(495,120)">
+  <circle cx="0" cy="0" r="20" fill="none" stroke="#9a9080" stroke-width="0.8"/>
+  <polygon points="0,-17 -5,6 0,3 5,6" fill="#2a2418"/>
+  <polygon points="0,17 -5,-6 0,-3 5,-6" fill="#e8e2cc" stroke="#2a2418" stroke-width="0.8"/>
+  <text x="0" y="-23" font-family="IBM Plex Mono" font-size="9" fill="#2a2418" text-anchor="middle" font-weight="700">N</text>
+</g>
+
+<!-- ── SCALE BAR ── -->
+<g transform="translate(470,160)">
+  <text x="0" y="-3" font-family="IBM Plex Mono" font-size="6" fill="#9a9080">SCALE  1FT = 8PX</text>
+  <rect x="0" y="0" width="40" height="7" fill="#2a2418"/>
+  <rect x="40" y="0" width="40" height="7" fill="#f5f0e2" stroke="#2a2418" stroke-width="0.7"/>
+  <rect x="80" y="0" width="40" height="7" fill="#2a2418"/>
+  <text x="0" y="16" font-family="IBM Plex Mono" font-size="5.5" fill="#9a9080">0</text>
+  <text x="36" y="16" font-family="IBM Plex Mono" font-size="5.5" fill="#9a9080">5FT</text>
+  <text x="75" y="16" font-family="IBM Plex Mono" font-size="5.5" fill="#9a9080">10FT</text>
+  <text x="115" y="16" font-family="IBM Plex Mono" font-size="5.5" fill="#9a9080">15FT</text>
+</g>
+
+<!-- Legend box -->
+<rect x="460" y="200" width="112" height="90" fill="#ede8d6" stroke="#c0b898" stroke-width="0.8"/>
+<text x="466" y="213" font-family="IBM Plex Mono" font-size="7" fill="#2a2418" font-weight="700">LEGEND</text>
+<rect x="466" y="220" width="12" height="10" fill="url(#conc)" stroke="#2a2418" stroke-width="0.6"/>
+<text x="482" y="229" font-family="IBM Plex Mono" font-size="6" fill="#5a5040">RCC COLUMN</text>
+<rect x="466" y="236" width="12" height="8" fill="url(#hatcha)"/>
+<text x="482" y="243" font-family="IBM Plex Mono" font-size="6" fill="#5a5040">SETBACK ZONE</text>
+<rect x="466" y="250" width="12" height="8" fill="#e8e2cc" stroke="#b0a888" stroke-width="0.5"/>
+<text x="482" y="257" font-family="IBM Plex Mono" font-size="6" fill="#5a5040">PARKING BAY</text>
+<line x1="466" y1="268" x2="478" y2="268" stroke="#c84b1a" stroke-width="1.2"/>
+<text x="482" y="271" font-family="IBM Plex Mono" font-size="6" fill="#5a5040">ENTRY</text>
+<line x1="466" y1="280" x2="478" y2="280" stroke="#2a2418" stroke-width="0.6" stroke-dasharray="5,2"/>
+<text x="482" y="283" font-family="IBM Plex Mono" font-size="6" fill="#5a5040">PLOT BOUNDARY</text>
+
+<!-- ── TITLE BLOCK ── -->
+<rect x="18" y="880" width="564" height="22" fill="#e4dec8" stroke="#c0b898" stroke-width="0.5"/>
+<text x="28" y="895" font-family="Cormorant Garamond" font-size="13" fill="#2a2418" letter-spacing="3" font-style="italic">A0 — Ground Floor / Site Plan</text>
+<text x="570" y="895" font-family="IBM Plex Mono" font-size="7" fill="#9a9080" text-anchor="end">DWG A0 · SCALE NTS · PRELIMINARY — NOT FOR CONSTRUCTION · MAR 2026</text>
+</svg>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+  A1 — LEVEL 1: BADMINTON HALL
+  Building x=84→420 (336px). y=60→761 (701px).
+  
+  Rear (store/coaching): y=60→234 (174px = 21.75ft)
+  COURT ZONE: y=234→585 (351px = 43.875ft ≈ 43.9ft)
+  Front lobby: y=585→761 (176px = 22ft)
+  
+  Courts within x=84→420 (336px):
+  Court A: x=84→244 (160px=20ft) 
+  Divider: x=244→260 (16px=2ft)
+  Court B: x=260→420 (160px=20ft)
+  
+  Court A absolute on SVG:
+    Outer boundary: x=84,y=234 to x=244,y=585 (160×351)
+    Singles sideline (1.5ft=12px): x=96 and x=232
+    Net (centre): y=234+175=409
+    Short service line (6.5ft=52px from net): y=357 and y=461
+    Long svc doubles (already = outer): y=234 and y=585
+    Long svc singles (2.5ft=20px from end): y=254 and y=565 (dashed)
+    Centre line: x=164 (between courts top half) x=164 (full width splits top/bottom halves)
+    Actually centre line runs parallel to sidelines, through midpoint of width.
+    But wait — in badminton the centre line runs PERPENDICULAR to net (along length)
+    splitting left/right service courts. Centre line runs from net to each back boundary.
+    So: x=164 y=234→409 and x=164 y=409→585
+═══════════════════════════════════════════════════════ -->
+<div class="sheet-wrap" id="l1">
+<div class="sheet">
+<svg viewBox="0 0 600 920" width="600" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <pattern id="gdot1" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="0.8" fill="#ccc4a8"/><circle cx="0" cy="0" r="0.8" fill="#ccc4a8"/><circle cx="40" cy="0" r="0.8" fill="#ccc4a8"/><circle cx="0" cy="40" r="0.8" fill="#ccc4a8"/><circle cx="40" cy="40" r="0.8" fill="#ccc4a8"/></pattern>
+  <pattern id="g5a" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0L0 0 0 40" fill="none" stroke="#e0d8c0" stroke-width="0.3"/></pattern>
+  <pattern id="conc1" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#2a2418" stroke-width="1.8"/></pattern>
+  <marker id="da1" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="none" stroke="#9a9080" stroke-width="1"/></marker>
+  <marker id="dar1" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="auto"><path d="M6,0 L0,3 L6,6" fill="none" stroke="#9a9080" stroke-width="1"/></marker>
+</defs>
+<rect width="600" height="920" fill="#f5f0e2"/>
+<rect x="18" y="18" width="564" height="884" fill="url(#g5a)"/>
+
+<!-- Building outline -->
+<rect x="84" y="60" width="336" height="701" fill="#ece6d0" stroke="#2a2418" stroke-width="2"/>
+
+<!-- ── REAR ZONE (store + coaching): y=60→234 ── -->
+<rect x="84" y="60" width="336" height="174" fill="#e6e0ca" stroke="#2a2418" stroke-width="1.2"/>
+<!-- Dividing wall centre -->
+<line x1="252" y1="60" x2="252" y2="234" stroke="#2a2418" stroke-width="1" stroke-dasharray="8,4"/>
+<!-- Shelving units in store -->
+<g fill="none" stroke="#9a9080" stroke-width="0.8">
+  <rect x="96" y="76" width="54" height="18" rx="1"/><rect x="96" y="100" width="54" height="18" rx="1"/>
+  <rect x="96" y="124" width="54" height="18" rx="1"/><rect x="96" y="148" width="54" height="18" rx="1"/>
+  <rect x="96" y="172" width="54" height="18" rx="1"/>
+  <!-- Table in coaching room -->
+  <rect x="276" y="90" width="100" height="60" rx="2"/>
+  <circle cx="296" cy="120" r="9"/><circle cx="326" cy="120" r="9"/><circle cx="356" cy="120" r="9"/>
+</g>
+<text x="160" y="154" font-family="IBM Plex Mono" font-size="8" fill="#5a5040" text-anchor="middle">EQUIP.</text>
+<text x="160" y="165" font-family="IBM Plex Mono" font-size="8" fill="#5a5040" text-anchor="middle">STORE</text>
+<text x="336" y="178" font-family="IBM Plex Mono" font-size="8" fill="#5a5040" text-anchor="middle">COACHING</text>
+<text x="336" y="190" font-family="IBM Plex Mono" font-size="8" fill="#5a5040" text-anchor="middle">ROOM</text>
+
+<!-- PEB column indicators at court zone corners -->
+<g fill="url(#conc1)" stroke="#2a2418" stroke-width="1">
+  <rect x="76" y="226" width="16" height="16"/>
+  <rect x="244" y="226" width="16" height="16"/>
+  <rect x="412" y="226" width="16" height="16"/>
+  <rect x="76" y="577" width="16" height="16"/>
+  <rect x="244" y="577" width="16" height="16"/>
+  <rect x="412" y="577" width="16" height="16"/>
+</g>
+
+<!-- ══ COURT ZONE: y=234→585 ══ -->
+<!-- Green-tinted floor -->
+<rect x="84" y="234" width="336" height="351" fill="#e8eddf"/>
+
+<!-- ══ COURT A: x=84→244, y=234→585 ══ -->
+<rect x="84" y="234" width="160" height="351" fill="#eaf0e2" stroke="#2a2418" stroke-width="1.8"/>
+<!-- SINGLES SIDELINE (1.5ft=12px inset) -->
+<line x1="96" y1="234" x2="96" y2="585" stroke="#1a4a1c" stroke-width="1.2"/>
+<line x1="232" y1="234" x2="232" y2="585" stroke="#1a4a1c" stroke-width="1.2"/>
+<!-- SHORT SERVICE LINE (6.5ft=52px from net at y=409) -->
+<line x1="84" y1="357" x2="244" y2="357" stroke="#1a4a1c" stroke-width="1.2"/>
+<line x1="84" y1="461" x2="244" y2="461" stroke="#1a4a1c" stroke-width="1.2"/>
+<!-- LONG SERVICE LINE SINGLES (2.5ft=20px from ends) — dashed -->
+<line x1="96" y1="254" x2="232" y2="254" stroke="#1a4a1c" stroke-width="0.9" stroke-dasharray="5,3"/>
+<line x1="96" y1="565" x2="232" y2="565" stroke="#1a4a1c" stroke-width="0.9" stroke-dasharray="5,3"/>
+<!-- CENTRE LINE (along length, splits L/R service courts) -->
+<line x1="164" y1="234" x2="164" y2="357" stroke="#1a4a1c" stroke-width="1.2"/>
+<line x1="164" y1="461" x2="164" y2="585" stroke="#1a4a1c" stroke-width="1.2"/>
+<!-- NET -->
+<line x1="84" y1="409" x2="244" y2="409" stroke="#2a2418" stroke-width="2.5"/>
+<!-- Net posts -->
+<rect x="82" y="403" width="6" height="12" fill="#2a2418" rx="1"/>
+<rect x="236" y="403" width="6" height="12" fill="#2a2418" rx="1"/>
+<!-- Labels -->
+<text x="164" y="390" font-family="Cormorant Garamond" font-size="18" fill="#1a4a1c" text-anchor="middle" letter-spacing="3" opacity="0.7" font-style="italic">Badminton</text>
+<text x="164" y="408" font-family="IBM Plex Mono" font-size="9" fill="#1a4a1c" text-anchor="middle" letter-spacing="2" opacity="0.7">COURT 1</text>
+<text x="164" y="445" font-family="IBM Plex Mono" font-size="7" fill="#1a4a1c" text-anchor="middle" opacity="0.6">DOUBLES</text>
+<!-- Net label -->
+<text x="84" y="407" font-family="IBM Plex Mono" font-size="5.5" fill="#2a2418">NET</text>
+
+<!-- ══ DIVIDER: x=244→260 ══ -->
+<rect x="244" y="234" width="16" height="351" fill="#d8d0b8" stroke="#9a9080" stroke-width="0.5"/>
+<text x="252" y="411" font-family="IBM Plex Mono" font-size="5.5" fill="#9a9080" text-anchor="middle" transform="rotate(-90,252,411)">2FT NET DIVIDER</text>
+
+<!-- ══ COURT B: x=260→420, y=234→585 ══ -->
+<rect x="260" y="234" width="160" height="351" fill="#eaf0e2" stroke="#2a2418" stroke-width="1.8"/>
+<line x1="272" y1="234" x2="272" y2="585" stroke="#1a4a1c" stroke-width="1.2"/>
+<line x1="408" y1="234" x2="408" y2="585" stroke="#1a4a1c" stroke-width="1.2"/>
+<line x1="260" y1="357" x2="420" y2="357" stroke="#1a4a1c" stroke-width="1.2"/>
+<line x1="260" y1="461" x2="420" y2="461" stroke="#1a4a1c" stroke-width="1.2"/>
+<line x1="272" y1="254" x2="408" y2="254" stroke="#1a4a1c" stroke-width="0.9" stroke-dasharray="5,3"/>
+<line x1="272" y1="565" x2="408" y2="565" stroke="#1a4a1c" stroke-width="0.9" stroke-dasharray="5,3"/>
+<line x1="340" y1="234" x2="340" y2="357" stroke="#1a4a1c" stroke-width="1.2"/>
+<line x1="340" y1="461" x2="340" y2="585" stroke="#1a4a1c" stroke-width="1.2"/>
+<line x1="260" y1="409" x2="420" y2="409" stroke="#2a2418" stroke-width="2.5"/>
+<rect x="258" y="403" width="6" height="12" fill="#2a2418" rx="1"/>
+<rect x="414" y="403" width="6" height="12" fill="#2a2418" rx="1"/>
+<text x="340" y="390" font-family="Cormorant Garamond" font-size="18" fill="#1a4a1c" text-anchor="middle" letter-spacing="3" opacity="0.7" font-style="italic">Badminton</text>
+<text x="340" y="408" font-family="IBM Plex Mono" font-size="9" fill="#1a4a1c" text-anchor="middle" letter-spacing="2" opacity="0.7">COURT 2</text>
+<text x="340" y="445" font-family="IBM Plex Mono" font-size="7" fill="#1a4a1c" text-anchor="middle" opacity="0.6">DOUBLES</text>
+
+<!-- ── FRONT LOBBY: y=585→761 ── -->
+<rect x="84" y="585" width="336" height="176" fill="#e6e0ca" stroke="#2a2418" stroke-width="1.2"/>
+<!-- Bench seating lines along walls -->
+<rect x="88" y="589" width="14" height="168" fill="#dcd8c4" stroke="#9a9080" stroke-width="0.6"/>
+<rect x="402" y="589" width="14" height="168" fill="#dcd8c4" stroke="#9a9080" stroke-width="0.6"/>
+<!-- Stair/lift block -->
+<rect x="328" y="591" width="88" height="170" fill="#d8d2bc" stroke="#2a2418" stroke-width="1"/>
+<g stroke="#9a9080" stroke-width="0.7"><line x1="328" y1="607" x2="416" y2="607"/><line x1="328" y1="623" x2="416" y2="623"/><line x1="328" y1="639" x2="416" y2="639"/><line x1="328" y1="655" x2="416" y2="655"/><line x1="328" y1="671" x2="416" y2="671"/><line x1="328" y1="687" x2="416" y2="687"/><line x1="328" y1="703" x2="416" y2="703"/><line x1="328" y1="719" x2="416" y2="719"/><line x1="328" y1="735" x2="416" y2="735"/></g>
+<text x="372" y="604" font-family="IBM Plex Mono" font-size="6.5" fill="#9a9080" text-anchor="middle">STAIR + LIFT</text>
+<rect x="337" y="748" width="30" height="14" fill="#c8c4b0" stroke="#9a9080" stroke-width="0.6"/>
+<text x="352" y="758" font-family="IBM Plex Mono" font-size="5" fill="#9a9080" text-anchor="middle">LIFT</text>
+<!-- Spectator label -->
+<text x="210" y="668" font-family="IBM Plex Mono" font-size="8" fill="#5a5040" text-anchor="middle">SPECTATOR</text>
+<text x="210" y="682" font-family="IBM Plex Mono" font-size="8" fill="#5a5040" text-anchor="middle">SEATING</text>
+<text x="210" y="698" font-family="IBM Plex Mono" font-size="6.5" fill="#9a9080" text-anchor="middle">BENCHES · ROAD-FACING</text>
+
+<!-- ── DIMENSION STRINGS ── -->
+<!-- Width of each court: 20ft -->
+<line x1="84" y1="50" x2="244" y2="50" stroke="#9a9080" stroke-width="0.8" marker-start="url(#dar1)" marker-end="url(#da1)"/>
+<line x1="84" y1="44" x2="84" y2="56" stroke="#9a9080" stroke-width="0.8"/>
+<line x1="244" y1="44" x2="244" y2="56" stroke="#9a9080" stroke-width="0.8"/>
+<rect x="140" y="44" width="68" height="13" fill="#f5f0e2"/>
+<text x="164" y="54" font-family="IBM Plex Mono" font-size="7.5" fill="#9a9080" text-anchor="middle">20FT CT1</text>
+
+<line x1="260" y1="50" x2="420" y2="50" stroke="#9a9080" stroke-width="0.8" marker-start="url(#dar1)" marker-end="url(#da1)"/>
+<line x1="260" y1="44" x2="260" y2="56" stroke="#9a9080" stroke-width="0.8"/>
+<line x1="420" y1="44" x2="420" y2="56" stroke="#9a9080" stroke-width="0.8"/>
+<rect x="296" y="44" width="68" height="13" fill="#f5f0e2"/>
+<text x="340" y="54" font-family="IBM Plex Mono" font-size="7.5" fill="#9a9080" text-anchor="middle">20FT CT2</text>
+
+<!-- Divider 2ft -->
+<line x1="244" y1="50" x2="260" y2="50" stroke="#c0b898" stroke-width="0.6" marker-start="url(#dar1)" marker-end="url(#da1)"/>
+<text x="252" y="44" font-family="IBM Plex Mono" font-size="5.5" fill="#c0b898" text-anchor="middle">2FT</text>
+
+<!-- Court length 43.9ft on right -->
+<line x1="430" y1="234" x2="430" y2="585" stroke="#9a9080" stroke-width="0.8" marker-start="url(#dar1)" marker-end="url(#da1)"/>
+<line x1="420" y1="234" x2="436" y2="234" stroke="#9a9080" stroke-width="0.8"/>
+<line x1="420" y1="585" x2="436" y2="585" stroke="#9a9080" stroke-width="0.8"/>
+<rect x="416" y="380" width="86" height="12" fill="#f5f0e2" transform="rotate(-90,459,386)"/>
+<text x="459" y="386" font-family="IBM Plex Mono" font-size="7.5" fill="#9a9080" text-anchor="middle" transform="rotate(-90,459,386)">43.9FT  (BWF OFFICIAL)</text>
+
+<!-- Short service line callout -->
+<line x1="54" y1="357" x2="84" y2="357" stroke="#c0b898" stroke-width="0.6"/>
+<line x1="54" y1="409" x2="84" y2="409" stroke="#c0b898" stroke-width="0.6"/>
+<line x1="58" y1="357" x2="58" y2="409" stroke="#c0b898" stroke-width="0.6" marker-start="url(#dar1)" marker-end="url(#da1)"/>
+<rect x="24" y="370" width="28" height="26" fill="#f5f0e2"/>
+<text x="26" y="381" font-family="IBM Plex Mono" font-size="5.5" fill="#9a9080">6.5FT</text>
+<text x="26" y="390" font-family="IBM Plex Mono" font-size="5.5" fill="#9a9080">SSL</text>
+
+<!-- Singles sideline callout -->
+<line x1="84" y1="222" x2="96" y2="222" stroke="#c0b898" stroke-width="0.6" marker-end="url(#da1)"/>
+<text x="76" y="221" font-family="IBM Plex Mono" font-size="5" fill="#c0b898" text-anchor="end">1.5FT</text>
+
+<!-- Zone dims left -->
+<line x1="54" y1="60" x2="54" y2="234" stroke="#c0b898" stroke-width="0.6" marker-start="url(#dar1)" marker-end="url(#da1)"/>
+<line x1="48" y1="60" x2="60" y2="60" stroke="#c0b898" stroke-width="0.6"/>
+<line x1="48" y1="234" x2="60" y2="234" stroke="#c0b898" stroke-width="0.6"/>
+<text x="38" y="153" font-family="IBM Plex Mono" font-size="6" fill="#c0b898" text-anchor="middle" transform="rotate(-90,38,153)">21.7FT STORE</text>
+
+<line x1="54" y1="585" x2="54" y2="761" stroke="#c0b898" stroke-width="0.6" marker-start="url(#dar1)" marker-end="url(#da1)"/>
+<line x1="48" y1="761" x2="60" y2="761" stroke="#c0b898" stroke-width="0.6"/>
+<text x="38" y="675" font-family="IBM Plex Mono" font-size="6" fill="#c0b898" text-anchor="middle" transform="rotate(-90,38,675)">22FT LOBBY</text>
+
+<!-- LINE LEGEND -->
+<rect x="460" y="62" width="120" height="100" fill="#ede8d6" stroke="#c0b898" stroke-width="0.8"/>
+<text x="466" y="76" font-family="IBM Plex Mono" font-size="7.5" fill="#2a2418" font-weight="700">LINES</text>
+<line x1="466" y1="88" x2="492" y2="88" stroke="#2a2418" stroke-width="2.2"/>
+<text x="496" y="91" font-family="IBM Plex Mono" font-size="6" fill="#5a5040">OUTER + NET</text>
+<line x1="466" y1="102" x2="492" y2="102" stroke="#1a4a1c" stroke-width="1.2"/>
+<text x="496" y="105" font-family="IBM Plex Mono" font-size="6" fill="#5a5040">COURT LINES</text>
+<line x1="466" y1="116" x2="492" y2="116" stroke="#1a4a1c" stroke-width="0.9" stroke-dasharray="4,3"/>
+<text x="496" y="119" font-family="IBM Plex Mono" font-size="6" fill="#5a5040">SINGLES L.SVC</text>
+<text x="466" y="132" font-family="IBM Plex Mono" font-size="5.5" fill="#9a9080">BWF: 43.9 × 20FT</text>
+<text x="466" y="141" font-family="IBM Plex Mono" font-size="5.5" fill="#9a9080">MIN CLR HT: 30FT</text>
+<text x="466" y="150" font-family="IBM Plex Mono" font-size="5.5" fill="#c84b1a">PROVIDED: 32FT ✓</text>
+
+<!-- TITLE BLOCK -->
+<rect x="18" y="880" width="564" height="22" fill="#e4dec8" stroke="#c0b898" stroke-width="0.5"/>
+<text x="28" y="895" font-family="Cormorant Garamond" font-size="13" fill="#2a2418" letter-spacing="3" font-style="italic">A1 — Level 1 : Badminton Hall</text>
+<text x="570" y="895" font-family="IBM Plex Mono" font-size="7" fill="#9a9080" text-anchor="end">2× OFFICIAL COURTS (43.9×20FT) · PEB 42FT CLEAR SPAN · CLR HT +32FT · FLOOR: +14FT · PRELIMINARY</text>
+</svg>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+  A2 — LEVEL 2: PICKLEBALL + CAFÉ GALLERY
+  Same building footprint. Court zone y=234→586 (352px = 44ft).
+  Net: y=234+176=410. NVZ: 7ft=56px from net → y=354 and y=466.
+  Café gallery (road-facing): y=586→761 (175px ≈ 21.9ft)
+  Rear: y=60→234 (toilet/store/stair)
+  Court A: x=84→244. Court B: x=260→420. Divider 244→260.
+═══════════════════════════════════════════════════════ -->
+<div class="sheet-wrap" id="l2">
+<div class="sheet">
+<svg viewBox="0 0 600 920" width="600" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <pattern id="g5b" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0L0 0 0 40" fill="none" stroke="#e0d8c0" stroke-width="0.3"/></pattern>
+  <pattern id="conc2" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#2a2418" stroke-width="1.8"/></pattern>
+  <marker id="da2" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="none" stroke="#9a9080" stroke-width="1"/></marker>
+  <marker id="dar2" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="auto"><path d="M6,0 L0,3 L6,6" fill="none" stroke="#9a9080" stroke-width="1"/></marker>
+</defs>
+<rect width="600" height="920" fill="#f5f0e2"/>
+<rect x="18" y="18" width="564" height="884" fill="url(#g5b)"/>
+<rect x="84" y="60" width="336" height="701" fill="#ece6d0" stroke="#2a2418" stroke-width="2"/>
+
+<!-- Rear zone y=60→234: toilet, store, stair -->
+<rect x="84" y="60" width="336" height="174" fill="#e6e0ca" stroke="#2a2418" stroke-width="1.2"/>
+<line x1="252" y1="60" x2="252" y2="234" stroke="#2a2418" stroke-width="1" stroke-dasharray="8,4"/>
+<rect x="86" y="62" width="164" height="170" fill="#e8e2cc" stroke="#9a9080" stroke-width="0.5"/>
+<text x="168" y="152" font-family="IBM Plex Mono" font-size="8" fill="#5a5040" text-anchor="middle">TOILET + STORE</text>
+<!-- stair/lift rear right -->
+<rect x="254" y="62" width="164" height="170" fill="#ddd8c4" stroke="#9a9080" stroke-width="0.5"/>
+<g stroke="#9a9080" stroke-width="0.7"><line x1="254" y1="78" x2="418" y2="78"/><line x1="254" y1="94" x2="418" y2="94"/><line x1="254" y1="110" x2="418" y2="110"/><line x1="254" y1="126" x2="418" y2="126"/><line x1="254" y1="142" x2="418" y2="142"/><line x1="254" y1="158" x2="418" y2="158"/><line x1="254" y1="174" x2="418" y2="174"/><line x1="254" y1="190" x2="418" y2="190"/></g>
+<text x="336" y="72" font-family="IBM Plex Mono" font-size="6.5" fill="#9a9080" text-anchor="middle">STAIR + LIFT</text>
+
+<!-- PEB col indicators -->
+<g fill="url(#conc2)" stroke="#2a2418" stroke-width="1">
+  <rect x="76" y="226" width="16" height="16"/><rect x="244" y="226" width="16" height="16"/>
+  <rect x="412" y="226" width="16" height="16"/><rect x="76" y="578" width="16" height="16"/>
+  <rect x="244" y="578" width="16" height="16"/><rect x="412" y="578" width="16" height="16"/>
+</g>
+
+<!-- ══ COURT ZONE: y=234→586 (352px=44ft) — blue-tinted ══ -->
+<rect x="84" y="234" width="336" height="352" fill="#eaecf5"/>
+
+<!-- ══ COURT A: x=84→244 ══ -->
+<rect x="84" y="234" width="160" height="352" fill="#eceff8" stroke="#2a2418" stroke-width="1.8"/>
+
+<!-- NVZ zones (shaded): from net±56px. Net at y=410 -->
+<rect x="84" y="354" width="160" height="56" fill="#c8daf0" opacity="0.7"/>
+<rect x="84" y="410" width="160" height="56" fill="#c8daf0" opacity="0.7"/>
+
+<!-- NVZ lines -->
+<line x1="84" y1="354" x2="244" y2="354" stroke="#0a3a78" stroke-width="1.8"/>
+<line x1="84" y1="466" x2="244" y2="466" stroke="#0a3a78" stroke-width="1.8"/>
+<!-- Centre line (outside kitchen only) -->
+<line x1="164" y1="234" x2="164" y2="354" stroke="#0a3a78" stroke-width="1.2"/>
+<line x1="164" y1="466" x2="164" y2="586" stroke="#0a3a78" stroke-width="1.2"/>
+<!-- NET -->
+<line x1="84" y1="410" x2="244" y2="410" stroke="#2a2418" stroke-width="2.5"/>
+<rect x="82" y="404" width="6" height="12" fill="#2a2418" rx="1"/>
+<rect x="236" y="404" width="6" height="12" fill="#2a2418" rx="1"/>
+<!-- Labels -->
+<text x="164" y="312" font-family="Cormorant Garamond" font-size="17" fill="#0a3a78" text-anchor="middle" letter-spacing="3" opacity="0.75" font-style="italic">Pickleball</text>
+<text x="164" y="328" font-family="IBM Plex Mono" font-size="9" fill="#0a3a78" text-anchor="middle" letter-spacing="2" opacity="0.7">COURT 1</text>
+<!-- NVZ labels -->
+<text x="164" y="386" font-family="IBM Plex Mono" font-size="6.5" fill="#0a3a78" text-anchor="middle">NON-VOLLEY</text>
+<text x="164" y="396" font-family="IBM Plex Mono" font-size="6.5" fill="#0a3a78" text-anchor="middle">ZONE 7FT</text>
+<text x="164" y="440" font-family="IBM Plex Mono" font-size="6.5" fill="#0a3a78" text-anchor="middle">NON-VOLLEY</text>
+<text x="164" y="450" font-family="IBM Plex Mono" font-size="6.5" fill="#0a3a78" text-anchor="middle">ZONE 7FT</text>
+<!-- Service area labels -->
+<text x="140" y="512" font-family="IBM Plex Mono" font-size="6" fill="#0a3a78" text-anchor="middle">L SERVICE</text>
+<text x="188" y="512" font-family="IBM Plex Mono" font-size="6" fill="#0a3a78" text-anchor="middle">R SERVICE</text>
+<text x="140" y="286" font-family="IBM Plex Mono" font-size="6" fill="#0a3a78" text-anchor="middle">L SERVICE</text>
+<text x="188" y="286" font-family="IBM Plex Mono" font-size="6" fill="#0a3a78" text-anchor="middle">R SERVICE</text>
+
+<!-- ══ DIVIDER: x=244→260 ══ -->
+<rect x="244" y="234" width="16" height="352" fill="#d8d0b8" stroke="#9a9080" stroke-width="0.5"/>
+<text x="252" y="412" font-family="IBM Plex Mono" font-size="5.5" fill="#9a9080" text-anchor="middle" transform="rotate(-90,252,412)">2FT NET DIVIDER</text>
+
+<!-- ══ COURT B: x=260→420 ══ -->
+<rect x="260" y="234" width="160" height="352" fill="#eceff8" stroke="#2a2418" stroke-width="1.8"/>
+<rect x="260" y="354" width="160" height="56" fill="#c8daf0" opacity="0.7"/>
+<rect x="260" y="410" width="160" height="56" fill="#c8daf0" opacity="0.7"/>
+<line x1="260" y1="354" x2="420" y2="354" stroke="#0a3a78" stroke-width="1.8"/>
+<line x1="260" y1="466" x2="420" y2="466" stroke="#0a3a78" stroke-width="1.8"/>
+<line x1="340" y1="234" x2="340" y2="354" stroke="#0a3a78" stroke-width="1.2"/>
+<line x1="340" y1="466" x2="340" y2="586" stroke="#0a3a78" stroke-width="1.2"/>
+<line x1="260" y1="410" x2="420" y2="410" stroke="#2a2418" stroke-width="2.5"/>
+<rect x="258" y="404" width="6" height="12" fill="#2a2418" rx="1"/>
+<rect x="414" y="404" width="6" height="12" fill="#2a2418" rx="1"/>
+<text x="340" y="312" font-family="Cormorant Garamond" font-size="17" fill="#0a3a78" text-anchor="middle" letter-spacing="3" opacity="0.75" font-style="italic">Pickleball</text>
+<text x="340" y="328" font-family="IBM Plex Mono" font-size="9" fill="#0a3a78" text-anchor="middle" letter-spacing="2" opacity="0.7">COURT 2</text>
+<text x="340" y="386" font-family="IBM Plex Mono" font-size="6.5" fill="#0a3a78" text-anchor="middle">NON-VOLLEY</text>
+<text x="340" y="396" font-family="IBM Plex Mono" font-size="6.5" fill="#0a3a78" text-anchor="middle">ZONE 7FT</text>
+<text x="340" y="440" font-family="IBM Plex Mono" font-size="6.5" fill="#0a3a78" text-anchor="middle">NON-VOLLEY</text>
+<text x="340" y="450" font-family="IBM Plex Mono" font-size="6.5" fill="#0a3a78" text-anchor="middle">ZONE 7FT</text>
+
+<!-- ── CAFÉ GALLERY y=586→761 (175px) ── -->
+<line x1="84" y1="586" x2="420" y2="586" stroke="#2a2418" stroke-width="1.5"/>
+<rect x="84" y="586" width="336" height="175" fill="#f5ead2" stroke="#2a2418" stroke-width="1.2"/>
+<!-- Glass balustrade line -->
+<line x1="84" y1="604" x2="420" y2="604" stroke="#7a4810" stroke-width="1.5"/>
+<g fill="#7a4810" opacity="0.8">
+  <rect x="88" y="598" width="3" height="18"/><rect x="116" y="598" width="3" height="18"/>
+  <rect x="144" y="598" width="3" height="18"/><rect x="172" y="598" width="3" height="18"/>
+  <rect x="200" y="598" width="3" height="18"/><rect x="228" y="598" width="3" height="18"/>
+  <rect x="256" y="598" width="3" height="18"/><rect x="284" y="598" width="3" height="18"/>
+  <rect x="312" y="598" width="3" height="18"/><rect x="340" y="598" width="3" height="18"/>
+  <rect x="368" y="598" width="3" height="18"/><rect x="396" y="598" width="3" height="18"/>
+  <rect x="417" y="598" width="3" height="18"/>
+</g>
+<!-- Café tables -->
+<g fill="#eddfc0" stroke="#9a9080" stroke-width="0.7">
+  <circle cx="120" cy="642" r="18"/><circle cx="184" cy="642" r="18"/><circle cx="252" cy="642" r="18"/>
+  <circle cx="318" cy="642" r="18"/><circle cx="384" cy="642" r="18"/>
+  <circle cx="152" cy="698" r="16"/><circle cx="220" cy="698" r="16"/>
+  <circle cx="288" cy="698" r="16"/><circle cx="356" cy="698" r="16"/>
+</g>
+<!-- bar counter -->
+<rect x="88" y="730" width="270" height="18" fill="#e4d4a8" stroke="#7a4810" stroke-width="1.2"/>
+<text x="223" y="742" font-family="IBM Plex Mono" font-size="7" fill="#7a4810" text-anchor="middle">CAFÉ COUNTER</text>
+<!-- kitchen + stair -->
+<rect x="88" y="752" width="120" height="32" fill="#e0d8c0" stroke="#9a9080" stroke-width="0.7"/>
+<text x="148" y="771" font-family="IBM Plex Mono" font-size="7" fill="#5a5040" text-anchor="middle">KITCHEN</text>
+<rect x="214" y="752" width="72" height="32" fill="#e0d8c0" stroke="#9a9080" stroke-width="0.7"/>
+<text x="250" y="771" font-family="IBM Plex Mono" font-size="7" fill="#5a5040" text-anchor="middle">TOILET</text>
+<rect x="292" y="752" width="86" height="32" fill="#d8d2bc" stroke="#9a9080" stroke-width="0.7"/>
+<text x="335" y="771" font-family="IBM Plex Mono" font-size="6.5" fill="#9a9080" text-anchor="middle">STAIR+LIFT</text>
+
+<text x="252" y="597" font-family="IBM Plex Mono" font-size="6" fill="#7a4810" text-anchor="middle">GLASS BALUSTRADE — VIEWS TO BADMINTON BELOW</text>
+<text x="252" y="630" font-family="IBM Plex Mono" font-size="7.5" fill="#7a4810" text-anchor="middle">CAFÉ VIEWING GALLERY</text>
+
+<!-- DIMENSIONS -->
+<line x1="84" y1="50" x2="244" y2="50" stroke="#9a9080" stroke-width="0.8" marker-start="url(#dar2)" marker-end="url(#da2)"/>
+<line x1="84" y1="44" x2="84" y2="56" stroke="#9a9080" stroke-width="0.8"/>
+<line x1="244" y1="44" x2="244" y2="56" stroke="#9a9080" stroke-width="0.8"/>
+<rect x="148" y="44" width="32" height="13" fill="#f5f0e2"/>
+<text x="164" y="54" font-family="IBM Plex Mono" font-size="7.5" fill="#9a9080" text-anchor="middle">20FT</text>
+<line x1="260" y1="50" x2="420" y2="50" stroke="#9a9080" stroke-width="0.8" marker-start="url(#dar2)" marker-end="url(#da2)"/>
+<line x1="260" y1="44" x2="260" y2="56" stroke="#9a9080" stroke-width="0.8"/>
+<line x1="420" y1="44" x2="420" y2="56" stroke="#9a9080" stroke-width="0.8"/>
+<rect x="324" y="44" width="32" height="13" fill="#f5f0e2"/>
+<text x="340" y="54" font-family="IBM Plex Mono" font-size="7.5" fill="#9a9080" text-anchor="middle">20FT</text>
+
+<!-- Court length 44ft -->
+<line x1="430" y1="234" x2="430" y2="586" stroke="#9a9080" stroke-width="0.8" marker-start="url(#dar2)" marker-end="url(#da2)"/>
+<line x1="420" y1="234" x2="436" y2="234" stroke="#9a9080" stroke-width="0.8"/>
+<line x1="420" y1="586" x2="436" y2="586" stroke="#9a9080" stroke-width="0.8"/>
+<rect x="416" y="381" width="86" height="12" fill="#f5f0e2" transform="rotate(-90,459,387)"/>
+<text x="459" y="387" font-family="IBM Plex Mono" font-size="7.5" fill="#9a9080" text-anchor="middle" transform="rotate(-90,459,387)">44FT  (IFP OFFICIAL)</text>
+
+<!-- NVZ callout -->
+<line x1="54" y1="354" x2="84" y2="354" stroke="#c0b898" stroke-width="0.6"/>
+<line x1="54" y1="410" x2="84" y2="410" stroke="#c0b898" stroke-width="0.6"/>
+<line x1="58" y1="354" x2="58" y2="410" stroke="#c0b898" stroke-width="0.6" marker-start="url(#dar2)" marker-end="url(#da2)"/>
+<rect x="20" y="370" width="34" height="28" fill="#f5f0e2"/>
+<text x="22" y="383" font-family="IBM Plex Mono" font-size="5.5" fill="#9a9080">7FT</text>
+<text x="22" y="392" font-family="IBM Plex Mono" font-size="5.5" fill="#9a9080">NVZ</text>
+
+<!-- LINE LEGEND -->
+<rect x="460" y="62" width="120" height="110" fill="#ede8d6" stroke="#c0b898" stroke-width="0.8"/>
+<text x="466" y="76" font-family="IBM Plex Mono" font-size="7.5" fill="#2a2418" font-weight="700">LINES</text>
+<line x1="466" y1="88" x2="492" y2="88" stroke="#2a2418" stroke-width="2.2"/>
+<text x="496" y="91" font-family="IBM Plex Mono" font-size="6" fill="#5a5040">OUTER / NET</text>
+<line x1="466" y1="102" x2="492" y2="102" stroke="#0a3a78" stroke-width="1.8"/>
+<text x="496" y="105" font-family="IBM Plex Mono" font-size="6" fill="#5a5040">COURT LINES</text>
+<rect x="466" y="112" width="26" height="10" fill="#c8daf0"/>
+<text x="496" y="120" font-family="IBM Plex Mono" font-size="6" fill="#5a5040">NVZ ZONE</text>
+<text x="466" y="134" font-family="IBM Plex Mono" font-size="5.5" fill="#9a9080">IFP: 44 × 20FT</text>
+<text x="466" y="143" font-family="IBM Plex Mono" font-size="5.5" fill="#9a9080">INCL. BUFFERS: 60×30FT</text>
+<text x="466" y="152" font-family="IBM Plex Mono" font-size="5.5" fill="#9a9080">MIN CLR HT: 20FT</text>
+<text x="466" y="161" font-family="IBM Plex Mono" font-size="5.5" fill="#c84b1a">PROVIDED: 20FT ✓</text>
+
+<rect x="18" y="880" width="564" height="22" fill="#e4dec8" stroke="#c0b898" stroke-width="0.5"/>
+<text x="28" y="895" font-family="Cormorant Garamond" font-size="13" fill="#2a2418" letter-spacing="3" font-style="italic">A2 — Level 2 : Pickleball + Café Gallery</text>
+<text x="570" y="895" font-family="IBM Plex Mono" font-size="7" fill="#9a9080" text-anchor="end">2× OFFICIAL COURTS (44×20FT) · NVZ MARKED · CLR HT +20FT · CAFÉ GALLERY · FLOOR: +46FT · PRELIMINARY</text>
+</svg>
+</div>
+</div>
+
+<!-- A3 CAFÉ + A4 SECTION panels (condensed) -->
+<div class="sheet-wrap" id="l3">
+<div class="sheet">
+<svg viewBox="0 0 600 920" width="600" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <pattern id="g5c" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0L0 0 0 40" fill="none" stroke="#e0d8c0" stroke-width="0.3"/></pattern>
+  <pattern id="void-x" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+    <line x1="0" y1="0" x2="0" y2="24" stroke="#c8c0a8" stroke-width="0.8"/>
+  </pattern>
+</defs>
+<rect width="600" height="920" fill="#f5f0e2"/>
+<rect x="18" y="18" width="564" height="884" fill="url(#g5c)"/>
+<rect x="84" y="60" width="336" height="701" fill="#ece6d0" stroke="#2a2418" stroke-width="2" stroke-dasharray="12,6"/>
+<text x="92" y="76" font-family="IBM Plex Mono" font-size="7" fill="#9a9080">PARTIAL SLAB ONLY — FRONT 32FT</text>
+
+<!-- VOID (open terrace) y=60→516 (58.5ft ≈ 58ft) -->
+<rect x="84" y="60" width="336" height="456" fill="#e8e2cc"/>
+<rect x="84" y="60" width="336" height="456" fill="url(#void-x)" opacity="0.55"/>
+<!-- Void border -->
+<rect x="84" y="60" width="336" height="456" fill="none" stroke="#b0a888" stroke-width="1" stroke-dasharray="8,4"/>
+<text x="252" y="276" font-family="Cormorant Garamond" font-size="36" fill="#c8c0a0" text-anchor="middle" letter-spacing="6" font-style="italic">Open</text>
+<text x="252" y="314" font-family="Cormorant Garamond" font-size="36" fill="#c8c0a0" text-anchor="middle" letter-spacing="6" font-style="italic">Terrace</text>
+<text x="252" y="348" font-family="IBM Plex Mono" font-size="8" fill="#b0a888" text-anchor="middle">VOID — OPEN TO SKY</text>
+<text x="252" y="362" font-family="IBM Plex Mono" font-size="7" fill="#b0a888" text-anchor="middle">FUTURE: TURF / PERGOLA / EVENTS / YOGA</text>
+
+<!-- VOID–CAFÉ BOUNDARY -->
+<line x1="84" y1="516" x2="420" y2="516" stroke="#2a2418" stroke-width="2"/>
+<!-- Railing -->
+<g fill="#7a4810" opacity="0.9">
+  <rect x="88" y="510" width="3" height="18"/><rect x="114" y="510" width="3" height="18"/>
+  <rect x="140" y="510" width="3" height="18"/><rect x="166" y="510" width="3" height="18"/>
+  <rect x="192" y="510" width="3" height="18"/><rect x="218" y="510" width="3" height="18"/>
+  <rect x="244" y="510" width="3" height="18"/><rect x="270" y="510" width="3" height="18"/>
+  <rect x="296" y="510" width="3" height="18"/><rect x="322" y="510" width="3" height="18"/>
+  <rect x="348" y="510" width="3" height="18"/><rect x="374" y="510" width="3" height="18"/>
+  <rect x="400" y="510" width="3" height="18"/><rect x="417" y="510" width="3" height="18"/>
+</g>
+<line x1="84" y1="510" x2="420" y2="510" stroke="#7a4810" stroke-width="1.5"/>
+<text x="252" y="507" font-family="IBM Plex Mono" font-size="6" fill="#9a9080" text-anchor="middle">SAFETY BALUSTRADE · VIEWS DOWN TO COURTS</text>
+
+<!-- CAFÉ FLOOR: y=516→761 -->
+<rect x="84" y="516" width="336" height="245" fill="#f5ead2" stroke="#2a2418" stroke-width="1.5"/>
+<!-- Tables -->
+<g fill="#eddfc0" stroke="#9a9080" stroke-width="0.7">
+  <rect x="96" y="532" width="44" height="44" rx="3"/><rect x="154" y="532" width="44" height="44" rx="3"/>
+  <rect x="212" y="532" width="44" height="44" rx="3"/><rect x="270" y="532" width="44" height="44" rx="3"/>
+  <rect x="328" y="532" width="44" height="44" rx="3"/><rect x="376" y="532" width="36" height="44" rx="3"/>
+  <rect x="118" y="594" width="44" height="44" rx="3"/><rect x="180" y="594" width="44" height="44" rx="3"/>
+  <rect x="244" y="594" width="44" height="44" rx="3"/><rect x="308" y="594" width="44" height="44" rx="3"/>
+  <rect x="366" y="594" width="44" height="44" rx="3"/>
+  <!-- round tables row 3 -->
+  <circle cx="118" cy="680" r="20"/><circle cx="186" cy="680" r="20"/><circle cx="254" cy="680" r="20"/>
+  <circle cx="322" cy="680" r="20"/><circle cx="390" cy="680" r="20"/>
+</g>
+<!-- L-shaped bar counter -->
+<rect x="88" y="718" width="300" height="20" fill="#e4d4a8" stroke="#7a4810" stroke-width="1.5"/>
+<rect x="388" y="516" width="20" height="222" fill="#e4d4a8" stroke="#7a4810" stroke-width="1.5"/>
+<text x="235" y="732" font-family="IBM Plex Mono" font-size="7" fill="#7a4810" text-anchor="middle">SPORTS BAR COUNTER</text>
+<!-- back-of-house -->
+<rect x="88" y="742" width="130" height="30" fill="#e0d8c0" stroke="#9a9080" stroke-width="0.7"/>
+<text x="153" y="761" font-family="IBM Plex Mono" font-size="7" fill="#5a5040" text-anchor="middle">KITCHEN</text>
+<rect x="224" y="742" width="80" height="30" fill="#e0d8c0" stroke="#9a9080" stroke-width="0.7"/>
+<text x="264" y="761" font-family="IBM Plex Mono" font-size="7" fill="#5a5040" text-anchor="middle">TOILET</text>
+<rect x="310" y="742" width="74" height="30" fill="#ddd8c4" stroke="#9a9080" stroke-width="0.7"/>
+<text x="347" y="761" font-family="IBM Plex Mono" font-size="7" fill="#9a9080" text-anchor="middle">STAIR</text>
+<!-- Parapet (road edge) -->
+<rect x="84" y="761" width="336" height="14" fill="#ddd8c2" stroke="#2a2418" stroke-width="1.5"/>
+<text x="252" y="771" font-family="IBM Plex Mono" font-size="6" fill="#9a9080" text-anchor="middle">PARAPET — ROAD-FACING EDGE</text>
+
+<!-- Café label -->
+<text x="200" y="525" font-family="IBM Plex Mono" font-size="8" fill="#7a4810">CAFÉ  35+ COVERS</text>
+
+<!-- Zone dims -->
+<line x1="436" y1="60" x2="436" y2="516" stroke="#c0b898" stroke-width="0.6" marker-start="url(#dar)" marker-end="url(#da)"/>
+<text x="470" y="295" font-family="IBM Plex Mono" font-size="6" fill="#c0b898" text-anchor="middle" transform="rotate(-90,470,295)">VOID ~58FT OPEN</text>
+<line x1="436" y1="516" x2="436" y2="761" stroke="#c0b898" stroke-width="0.6" marker-start="url(#dar)" marker-end="url(#da)"/>
+<text x="470" y="642" font-family="IBM Plex Mono" font-size="6" fill="#c0b898" text-anchor="middle" transform="rotate(-90,470,642)">CAFÉ ~35FT</text>
+<line x1="430" y1="60" x2="442" y2="60" stroke="#c0b898" stroke-width="0.6"/>
+<line x1="430" y1="761" x2="442" y2="761" stroke="#c0b898" stroke-width="0.6"/>
+
+<rect x="18" y="880" width="564" height="22" fill="#e4dec8" stroke="#c0b898" stroke-width="0.5"/>
+<text x="28" y="895" font-family="Cormorant Garamond" font-size="13" fill="#2a2418" letter-spacing="3" font-style="italic">A3 — Level 3 : Café + Open Terrace</text>
+<text x="570" y="895" font-family="IBM Plex Mono" font-size="7" fill="#9a9080" text-anchor="end">PARTIAL SLAB · 35+ COVERS · OPEN VOID TERRACE · FLOOR: +66FT · PARAPET +72FT · PRELIMINARY</text>
+</svg>
+</div>
+</div>
+
+<!-- A4 SECTION -->
+<div class="sheet-wrap" id="sec">
+<div class="sheet">
+<svg viewBox="0 0 900 560" width="900" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <pattern id="g5d" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0L0 0 0 40" fill="none" stroke="#e0d8c0" stroke-width="0.3"/></pattern>
+  <pattern id="conc3" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#2a2418" stroke-width="2"/></pattern>
+  <marker id="da3" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="none" stroke="#9a9080" stroke-width="1"/></marker>
+  <marker id="dar3" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="auto"><path d="M6,0 L0,3 L6,6" fill="none" stroke="#9a9080" stroke-width="1"/></marker>
+  <marker id="da3r" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="none" stroke="#c84b1a" stroke-width="1"/></marker>
+  <marker id="dar3r" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="auto"><path d="M6,0 L0,3 L6,6" fill="none" stroke="#c84b1a" stroke-width="1"/></marker>
+</defs>
+<rect width="900" height="560" fill="#f5f0e2"/>
+<rect x="18" y="18" width="864" height="524" fill="url(#g5d)"/>
+
+<!-- Section cut title -->
+<text x="450" y="38" font-family="Cormorant Garamond" font-size="18" fill="#c84b1a" text-anchor="middle" letter-spacing="6" font-style="italic">Section  A — A</text>
+<text x="450" y="50" font-family="IBM Plex Mono" font-size="7" fill="#9a9080" text-anchor="middle">CUT THROUGH 42FT WIDTH · LOOKING INTO 87.6FT DEPTH · NOT TO SCALE</text>
+
+<!-- GROUND -->
+<line x1="30" y1="472" x2="870" y2="472" stroke="#2a2418" stroke-width="2"/>
+<!-- Ground hatch -->
+<g stroke="#9a9080" stroke-width="0.7">
+  <line x1="30" y1="472" x2="20" y2="484"/><line x1="52" y1="472" x2="42" y2="484"/><line x1="74" y1="472" x2="64" y2="484"/>
+  <line x1="96" y1="472" x2="86" y2="484"/><line x1="118" y1="472" x2="108" y2="484"/><line x1="140" y1="472" x2="130" y2="484"/>
+  <line x1="680" y1="472" x2="670" y2="484"/><line x1="702" y1="472" x2="692" y2="484"/><line x1="724" y1="472" x2="714" y2="484"/>
+  <line x1="746" y1="472" x2="736" y2="484"/><line x1="768" y1="472" x2="758" y2="484"/><line x1="790" y1="472" x2="780" y2="484"/>
+  <line x1="812" y1="472" x2="802" y2="484"/><line x1="834" y1="472" x2="824" y2="484"/><line x1="856" y1="472" x2="846" y2="484"/>
+</g>
+<text x="100" y="490" font-family="IBM Plex Mono" font-size="7" fill="#9a9080">G.L.  ±0.0</text>
+
+<!-- ROAD -->
+<rect x="150" y="472" width="600" height="42" fill="#e8e2cc" stroke="#c0b898" stroke-width="0.5"/>
+<line x1="150" y1="490" x2="750" y2="490" stroke="#b0a888" stroke-width="0.7" stroke-dasharray="20,10"/>
+<text x="450" y="506" font-family="IBM Plex Mono" font-size="8" fill="#9a9080" text-anchor="middle" letter-spacing="4">20  FT  ROAD</text>
+
+<!-- SETBACK ZONE -->
+<rect x="150" y="460" width="600" height="12" fill="#e4dcc8" stroke="#c0b898" stroke-width="0.4" stroke-dasharray="4,3"/>
+<text x="450" y="470" font-family="IBM Plex Mono" font-size="6" fill="#b0a888" text-anchor="middle">10FT FRONT SETBACK</text>
+
+<!-- ── RCC STILT COLUMNS ── -->
+<!-- 3 column lines at x=170, 450, 730 (21ft=168px spacing, though schematic) -->
+<rect x="162" y="358" width="20" height="114" fill="url(#conc3)" stroke="#2a2418" stroke-width="1.5"/>
+<rect x="440" y="358" width="20" height="114" fill="url(#conc3)" stroke="#2a2418" stroke-width="1.5"/>
+<rect x="718" y="358" width="20" height="114" fill="url(#conc3)" stroke="#2a2418" stroke-width="1.5"/>
+<!-- Column labels -->
+<text x="172" y="508" font-family="IBM Plex Mono" font-size="6" fill="#5a7a9a" text-anchor="middle">C1</text>
+<text x="450" y="508" font-family="IBM Plex Mono" font-size="6" fill="#5a7a9a" text-anchor="middle">C2</text>
+<text x="728" y="508" font-family="IBM Plex Mono" font-size="6" fill="#5a7a9a" text-anchor="middle">C3</text>
+
+<!-- STILT SLAB at +14ft — let's set vertical scale: 1ft ≈ 3.8px giving 14ft=53px, 32ft=122px, 20ft=76px  -->
+<!-- Heights from GL y=472:  +14ft → y=419,  +46ft → y=296,  +66ft → y=220,  +72ft → y=197 -->
+<rect x="150" y="350" width="600" height="10" fill="url(#conc3)" stroke="#2a2418" stroke-width="1.5"/>
+<text x="30" y="358" font-family="IBM Plex Mono" font-size="7.5" fill="#c84b1a" text-anchor="end">+14FT</text>
+<line x1="34" y1="355" x2="150" y2="355" stroke="#c84b1a" stroke-width="0.7" stroke-dasharray="5,3"/>
+
+<!-- Stilt space -->
+<rect x="150" y="360" width="600" height="112" fill="#f0ead8"/>
+<text x="450" y="410" font-family="Cormorant Garamond" font-size="20" fill="#d0c8b0" text-anchor="middle" letter-spacing="4" font-style="italic">Stilt Parking  —  14ft clear</text>
+<!-- car silhouettes in stilt -->
+<g fill="#ddd8c4" stroke="#c0b898" stroke-width="0.5">
+  <rect x="184" y="376" width="70" height="80" rx="7"/>
+  <rect x="290" y="376" width="70" height="80" rx="7"/>
+  <rect x="540" y="376" width="70" height="80" rx="7"/>
+  <rect x="646" y="376" width="70" height="80" rx="7"/>
+</g>
+
+<!-- PEB COLUMNS -->
+<rect x="150" y="65" width="14" height="287" fill="#3a5a7a" stroke="#2a2418" stroke-width="1"/>
+<rect x="736" y="65" width="14" height="287" fill="#3a5a7a" stroke="#2a2418" stroke-width="1"/>
+
+<!-- PEB RAFTER (pitched) — apex at x=450 y=56 -->
+<polyline points="150,68 450,52 750,68" fill="#eee8d4" stroke="#3a5a7a" stroke-width="12" stroke-linejoin="round" stroke-linecap="butt"/>
+<polyline points="150,68 450,52 750,68" fill="none" stroke="#2a2418" stroke-width="1.5" stroke-linejoin="round"/>
+<!-- Skylight panels on rafter -->
+<g fill="#c8d8e8" stroke="#3a5a7a" stroke-width="0.5" opacity="0.6">
+  <rect x="250" y="56" width="80" height="9" rx="2"/>
+  <rect x="570" y="56" width="80" height="9" rx="2"/>
+</g>
+<!-- Ridge ventilators -->
+<g fill="#3a5a7a" stroke="#2a2418" stroke-width="0.8">
+  <rect x="300" y="46" width="20" height="14" rx="4"/>
+  <rect x="441" y="38" width="22" height="16" rx="4"/>
+  <rect x="580" y="46" width="20" height="14" rx="4"/>
+</g>
+<text x="340" y="44" font-family="IBM Plex Mono" font-size="6" fill="#3a5a7a">SKYLIGHT 15%</text>
+
+<!-- L1 BADMINTON INTERIOR y=68→352 (wall infill) -->
+<rect x="164" y="68" width="572" height="284" fill="#e8eddf" stroke="#2a2418" stroke-width="1"/>
+
+<!-- Court 1 outline in section -->
+<rect x="190" y="90" width="240" height="242" fill="#eaf0e2" stroke="#1a4a1c" stroke-width="1.5"/>
+<line x1="190" y1="211" x2="430" y2="211" stroke="#2a2418" stroke-width="2"/>
+<text x="310" y="195" font-family="Cormorant Garamond" font-size="15" fill="#1a4a1c" text-anchor="middle" letter-spacing="2" font-style="italic">Badminton 1</text>
+<text x="310" y="244" font-family="IBM Plex Mono" font-size="7" fill="#1a4a1c" text-anchor="middle">43.9 × 20FT</text>
+
+<!-- Court 2 outline -->
+<rect x="470" y="90" width="240" height="242" fill="#eaf0e2" stroke="#1a4a1c" stroke-width="1.5"/>
+<line x1="470" y1="211" x2="710" y2="211" stroke="#2a2418" stroke-width="2"/>
+<text x="590" y="195" font-family="Cormorant Garamond" font-size="15" fill="#1a4a1c" text-anchor="middle" letter-spacing="2" font-style="italic">Badminton 2</text>
+<text x="590" y="244" font-family="IBM Plex Mono" font-size="7" fill="#1a4a1c" text-anchor="middle">43.9 × 20FT</text>
+
+<!-- Divider between courts -->
+<rect x="430" y="68" width="40" height="284" fill="#d8d0b8" stroke="#9a9080" stroke-width="0.5"/>
+<text x="450" y="212" font-family="IBM Plex Mono" font-size="5" fill="#9a9080" text-anchor="middle" transform="rotate(-90,450,212)">2FT DIVIDER</text>
+
+<!-- L1 CLEAR HEIGHT ARROW -->
+<line x1="126" y1="68" x2="126" y2="352" stroke="#1a4a1c" stroke-width="0.8" marker-start="url(#dar3)" marker-end="url(#da3)"/>
+<line x1="150" y1="68" x2="120" y2="68" stroke="#9a9080" stroke-width="0.6"/>
+<line x1="150" y1="352" x2="120" y2="352" stroke="#9a9080" stroke-width="0.6"/>
+<text x="114" y="215" font-family="IBM Plex Mono" font-size="7" fill="#1a4a1c" text-anchor="middle" transform="rotate(-90,114,215)">32FT CLR HT</text>
+
+<!-- PICKLEBALL SLAB +46ft at y=296 -->
+<rect x="150" y="222" width="600" height="10" fill="url(#conc3)" stroke="#2a2418" stroke-width="1.5"/>
+<text x="30" y="230" font-family="IBM Plex Mono" font-size="7.5" fill="#c84b1a" text-anchor="end">+46FT</text>
+<line x1="34" y1="227" x2="150" y2="227" stroke="#c84b1a" stroke-width="0.7" stroke-dasharray="5,3"/>
+
+<!-- L2 PICKLEBALL: y=68→222 — shown as thin zone (compressed) with label -->
+<text x="450" y="156" font-family="Cormorant Garamond" font-size="14" fill="#0a3a78" text-anchor="middle" letter-spacing="4" font-style="italic">Pickleball Level  (+46ft slab · 20ft clear)</text>
+<!-- mini pickleball court outlines in section -->
+<rect x="190" y="80" width="240" height="140" fill="#eceff8" stroke="#0a3a78" stroke-width="1"/>
+<rect x="190" y="122" width="240" height="56" fill="#c8daf0" opacity="0.5"/>
+<rect x="470" y="80" width="240" height="140" fill="#eceff8" stroke="#0a3a78" stroke-width="1"/>
+<rect x="470" y="122" width="240" height="56" fill="#c8daf0" opacity="0.5"/>
+
+<!-- L2 CLR HEIGHT -->
+<line x1="776" y1="68" x2="776" y2="222" stroke="#0a3a78" stroke-width="0.8" marker-start="url(#dar3)" marker-end="url(#da3)"/>
+<line x1="750" y1="68" x2="782" y2="68" stroke="#9a9080" stroke-width="0.6"/>
+<line x1="750" y1="222" x2="782" y2="222" stroke="#9a9080" stroke-width="0.6"/>
+<text x="800" y="148" font-family="IBM Plex Mono" font-size="7" fill="#0a3a78" text-anchor="middle" transform="rotate(-90,800,148)">20FT CLR HT</text>
+
+<!-- CAFÉ LEVEL +66ft → y=64 area -->
+<text x="450" y="56" font-family="IBM Plex Mono" font-size="7.5" fill="#7a4810" text-anchor="middle">CAFÉ + TERRACE  @+66FT  ·  PARTIAL SLAB (FRONT)  ·  OPEN VOID (REAR)</text>
+<text x="30" y="64" font-family="IBM Plex Mono" font-size="7.5" fill="#c84b1a" text-anchor="end">+66FT</text>
+<text x="30" y="52" font-family="IBM Plex Mono" font-size="7.5" fill="#c84b1a" text-anchor="end">+72FT</text>
+
+<!-- TOTAL HEIGHT ARROW -->
+<line x1="836" y1="472" x2="836" y2="52" stroke="#9a9080" stroke-width="0.8" marker-start="url(#dar3)" marker-end="url(#da3)"/>
+<line x1="830" y1="472" x2="842" y2="472" stroke="#9a9080" stroke-width="0.8"/>
+<line x1="830" y1="52" x2="842" y2="52" stroke="#9a9080" stroke-width="0.8"/>
+<text x="862" y="268" font-family="IBM Plex Mono" font-size="7" fill="#9a9080" text-anchor="middle" transform="rotate(-90,862,268)">~72FT TOTAL HEIGHT · HEIGHT RELAXATION REQD</text>
+
+<!-- Width dim -->
+<line x1="150" y1="524" x2="750" y2="524" stroke="#9a9080" stroke-width="0.8" marker-start="url(#dar3)" marker-end="url(#da3)"/>
+<line x1="150" y1="518" x2="150" y2="530" stroke="#9a9080" stroke-width="0.8"/>
+<line x1="750" y1="518" x2="750" y2="530" stroke="#9a9080" stroke-width="0.8"/>
+<rect x="380" y="518" width="140" height="13" fill="#f5f0e2"/>
+<text x="450" y="528" font-family="IBM Plex Mono" font-size="8" fill="#9a9080" text-anchor="middle">42FT  PEB  CLEAR  SPAN</text>
+
+<!-- Section cut circles -->
+<circle cx="30" cy="472" r="14" fill="none" stroke="#c84b1a" stroke-width="1.5"/>
+<text x="30" y="476" font-family="Cormorant Garamond" font-size="14" fill="#c84b1a" text-anchor="middle" font-style="italic">A</text>
+<circle cx="870" cy="472" r="14" fill="none" stroke="#c84b1a" stroke-width="1.5"/>
+<text x="870" y="476" font-family="Cormorant Garamond" font-size="14" fill="#c84b1a" text-anchor="middle" font-style="italic">A</text>
+
+<rect x="18" y="533" width="864" height="22" fill="#e4dec8" stroke="#c0b898" stroke-width="0.5"/>
+<text x="28" y="548" font-family="Cormorant Garamond" font-size="13" fill="#2a2418" letter-spacing="3" font-style="italic">A4 — Section A–A : Through 42ft Width</text>
+<text x="876" y="548" font-family="IBM Plex Mono" font-size="7" fill="#9a9080" text-anchor="end">RCC STILT · PEB PORTAL 42FT CLEAR SPAN · BADMINTON 32FT CLR · PICKLEBALL 20FT CLR · PRELIMINARY</text>
+</svg>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+  IMAGES — CINEMATIC ELEVATION RENDERS
+═══════════════════════════════════════════════════════ -->
+<div class="elev-wrap" id="img">
+
+  <div class="elev-section">E1 — Street Elevation (Road-Facing · 48ft Wide Façade · ~72ft Tall)</div>
+  <div class="elev-grid" style="grid-template-columns:1fr;">
+    <div class="elev-card" style="height:560px;">
+      <div class="elev-label">STREET ELEVATION · NIGHT RENDER · SCALE NTS</div>
+      <svg viewBox="0 0 1200 560" width="100%" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="esky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#030308"/><stop offset="60%" stop-color="#08060e"/><stop offset="100%" stop-color="#0e0c14"/></linearGradient>
+        <linearGradient id="egnd" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#181410"/><stop offset="100%" stop-color="#0c0a08"/></linearGradient>
+        <radialGradient id="gn-court" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#2a8a2a" stop-opacity="0.6"/><stop offset="100%" stop-color="#0a3a0a" stop-opacity="0"/></radialGradient>
+        <radialGradient id="gn-pickle" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#1a5ab8" stop-opacity="0.5"/><stop offset="100%" stop-color="#0a1a58" stop-opacity="0"/></radialGradient>
+        <radialGradient id="gn-cafe" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#d08028" stop-opacity="0.4"/><stop offset="100%" stop-color="#6a3808" stop-opacity="0"/></radialGradient>
+        <radialGradient id="gn-entry" cx="50%" cy="70%" r="50%"><stop offset="0%" stop-color="#1a6a1a" stop-opacity="0.9"/><stop offset="100%" stop-color="#0a2a0a" stop-opacity="0"/></radialGradient>
+        <filter id="glow6"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="glow14"><feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="glow22"><feGaussianBlur stdDeviation="22" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <!-- Sky -->
+      <rect width="1200" height="560" fill="url(#esky)"/>
+      <!-- Stars -->
+      <g fill="white">
+        <circle cx="50" cy="30" r="1" opacity=".5"/><circle cx="120" cy="18" r="1.5" opacity=".35"/><circle cx="230" cy="50" r="1" opacity=".45"/><circle cx="340" cy="22" r="1.2" opacity=".4"/><circle cx="480" cy="40" r="1" opacity=".5"/><circle cx="580" cy="14" r="1.5" opacity=".35"/><circle cx="690" cy="36" r="1" opacity=".45"/><circle cx="800" cy="24" r="1.2" opacity=".4"/><circle cx="920" cy="48" r="1" opacity=".5"/><circle cx="1040" cy="20" r="1.5" opacity=".35"/><circle cx="1140" cy="44" r="1" opacity=".45"/>
+      </g>
+      <!-- Moon glow -->
+      <circle cx="1080" cy="60" r="28" fill="#e8e0c8" opacity="0.08" filter="url(#glow22)"/>
+      <circle cx="1080" cy="60" r="18" fill="#e8e0c8" opacity="0.12"/>
+      <!-- Context buildings (blurred/dark) -->
+      <rect x="0" y="260" width="220" height="270" fill="#0c0a0e" opacity="0.8"/>
+      <rect x="20" y="300" width="160" height="230" fill="#0e0c10" opacity="0.6"/>
+      <rect x="980" y="280" width="220" height="250" fill="#0c0a0e" opacity="0.7"/>
+      <!-- Trees -->
+      <g fill="#060c06" opacity="0.85">
+        <ellipse cx="200" cy="420" rx="65" ry="110"/><rect x="196" y="420" width="8" height="90" fill="#040a04"/>
+        <ellipse cx="240" cy="440" rx="40" ry="80"/><rect x="236" y="440" width="8" height="80" fill="#040a04"/>
+        <ellipse cx="1000" cy="410" rx="60" ry="100"/><rect x="996" y="410" width="8" height="90" fill="#040a04"/>
+        <ellipse cx="1040" cy="440" rx="45" ry="80"/><rect x="1036" y="440" width="8" height="80" fill="#040a04"/>
+      </g>
+      <!-- Ground -->
+      <rect x="0" y="502" width="1200" height="58" fill="url(#egnd)"/>
+      <line x1="0" y1="502" x2="1200" y2="502" stroke="#2a2820" stroke-width="1.5"/>
+      <line x1="0" y1="526" x2="1200" y2="526" stroke="#1e1c18" stroke-width="0.7" stroke-dasharray="40,20"/>
+      <text x="600" y="548" font-family="IBM Plex Mono" font-size="10" fill="#282420" text-anchor="middle" letter-spacing="8">20  FT  ROAD</text>
+      <!-- Forecourt -->
+      <rect x="290" y="478" width="620" height="26" fill="#141210"/>
+      <!-- Landscape light spill -->
+      <g filter="url(#glow14)" opacity="0.5">
+        <circle cx="360" cy="498" r="14" fill="#d08028"/><circle cx="460" cy="498" r="12" fill="#d08028"/>
+        <circle cx="740" cy="498" r="12" fill="#d08028"/><circle cx="840" cy="498" r="14" fill="#d08028"/>
+      </g>
+      <!-- entry cone of light -->
+      <polygon points="600,400 540,502 660,502" fill="#a8d8a0" opacity="0.04"/>
+
+      <!-- ══ BUILDING ══ -->
+      <!-- STILT LEVEL: y=402→478 (76px ≈ 14ft) -->
+      <rect x="290" y="402" width="620" height="76" fill="#0e0c0a" stroke="#1c1a16" stroke-width="1"/>
+      <!-- Stilt voids -->
+      <rect x="302" y="412" width="90" height="56" fill="#080604" opacity="0.9"/>
+      <rect x="430" y="412" width="90" height="56" fill="#080604" opacity="0.9"/>
+      <rect x="680" y="412" width="90" height="56" fill="#080604" opacity="0.9"/>
+      <rect x="808" y="412" width="90" height="56" fill="#080604" opacity="0.9"/>
+      <!-- Entry portal -->
+      <rect x="550" y="402" width="180" height="76" fill="#0a1208"/>
+      <rect x="564" y="410" width="152" height="60" fill="#0e1a0c" stroke="#1a4a1c" stroke-width="1.5"/>
+      <!-- Entry glow -->
+      <rect x="564" y="410" width="152" height="60" fill="url(#gn-entry)" filter="url(#glow6)"/>
+      <text x="640" y="440" font-family="Cormorant Garamond" font-size="14" fill="#2a8a2a" text-anchor="middle" letter-spacing="4" font-style="italic" filter="url(#glow6)">Smash &amp; Rally</text>
+      <text x="640" y="456" font-family="IBM Plex Mono" font-size="7" fill="#c84b1a" text-anchor="middle" letter-spacing="3">→  ENTRY</text>
+
+      <!-- L1 BADMINTON PEB BODY: y=128→402 (274px ≈ 46-14=32ft) -->
+      <!-- PEB columns at edges -->
+      <rect x="290" y="128" width="14" height="274" fill="#2a4a6a"/>
+      <rect x="896" y="128" width="14" height="274" fill="#2a4a6a"/>
+      <!-- GI cladding (dark green, horizontal ribs) -->
+      <rect x="304" y="128" width="592" height="274" fill="#0c1a0c"/>
+      <g stroke="#162416" stroke-width="1">
+        <line x1="304" y1="140" x2="896" y2="140"/><line x1="304" y1="152" x2="896" y2="152"/><line x1="304" y1="164" x2="896" y2="164"/>
+        <line x1="304" y1="176" x2="896" y2="176"/><line x1="304" y1="188" x2="896" y2="188"/><line x1="304" y1="200" x2="896" y2="200"/>
+        <line x1="304" y1="212" x2="896" y2="212"/><line x1="304" y1="224" x2="896" y2="224"/><line x1="304" y1="236" x2="896" y2="236"/>
+        <line x1="304" y1="248" x2="896" y2="248"/><line x1="304" y1="260" x2="896" y2="260"/><line x1="304" y1="272" x2="896" y2="272"/>
+        <line x1="304" y1="284" x2="896" y2="284"/><line x1="304" y1="296" x2="896" y2="296"/><line x1="304" y1="308" x2="896" y2="308"/>
+        <line x1="304" y1="320" x2="896" y2="320"/><line x1="304" y1="332" x2="896" y2="332"/><line x1="304" y1="344" x2="896" y2="344"/>
+        <line x1="304" y1="356" x2="896" y2="356"/><line x1="304" y1="368" x2="896" y2="368"/><line x1="304" y1="380" x2="896" y2="380"/>
+        <line x1="304" y1="392" x2="896" y2="392"/>
+      </g>
+      <!-- GLAZED STRIP — courts glow through -->
+      <rect x="304" y="240" width="592" height="80" fill="#0a180a"/>
+      <!-- Glow layers -->
+      <rect x="304" y="240" width="592" height="80" fill="url(#gn-court)" filter="url(#glow14)"/>
+      <rect x="308" y="244" width="584" height="72" fill="none" stroke="#1a5a1a" stroke-width="1.5"/>
+      <!-- Court lines barely visible through glass -->
+      <g stroke="#8a6a0a" stroke-width="0.6" opacity="0.35">
+        <line x1="500" y1="244" x2="500" y2="320"/><line x1="700" y1="244" x2="700" y2="320"/>
+        <line x1="304" y1="280" x2="896" y2="280"/>
+      </g>
+      <text x="600" y="288" font-family="IBM Plex Mono" font-size="7" fill="#2a6a2a" text-anchor="middle" letter-spacing="3" opacity="0.8">COURTS LIT 24HRS</text>
+      <!-- Branding faint on cladding -->
+      <text x="440" y="224" font-family="Cormorant Garamond" font-size="38" fill="#122012" text-anchor="middle" letter-spacing="8" font-style="italic" opacity="0.5">Smash</text>
+      <text x="760" y="224" font-family="Cormorant Garamond" font-size="38" fill="#122012" text-anchor="middle" letter-spacing="8" font-style="italic" opacity="0.5">Rally</text>
+      <!-- Building outline -->
+      <rect x="290" y="128" width="620" height="274" fill="none" stroke="#1a3a1a" stroke-width="1.5"/>
+      <!-- +46ft datum -->
+      <text x="278" y="126" font-family="IBM Plex Mono" font-size="7" fill="#c84b1a" text-anchor="end">+46</text>
+      <line x1="282" y1="128" x2="290" y2="128" stroke="#c84b1a" stroke-width="0.8" stroke-dasharray="3,2"/>
+
+      <!-- L2 PICKLEBALL: y=52→128 (76px ≈ 20ft) — dark blue cladding -->
+      <rect x="290" y="52" width="620" height="76" fill="#080a14"/>
+      <g stroke="#10121e" stroke-width="1">
+        <line x1="290" y1="62" x2="910" y2="62"/><line x1="290" y1="72" x2="910" y2="72"/><line x1="290" y1="82" x2="910" y2="82"/>
+        <line x1="290" y1="92" x2="910" y2="92"/><line x1="290" y1="102" x2="910" y2="102"/><line x1="290" y1="112" x2="910" y2="112"/>
+      </g>
+      <!-- Café viewing glass strip — warm amber -->
+      <rect x="290" y="86" width="620" height="42" fill="#120c04"/>
+      <rect x="290" y="86" width="620" height="42" fill="url(#gn-cafe)" filter="url(#glow14)"/>
+      <rect x="294" y="90" width="612" height="34" fill="none" stroke="#6a4a10" stroke-width="1.2"/>
+      <!-- Patrons silhouette visible -->
+      <g fill="#c08020" opacity="0.18" filter="url(#glow6)">
+        <circle cx="400" cy="107" r="14"/><circle cx="480" cy="107" r="14"/>
+        <circle cx="600" cy="107" r="14"/><circle cx="720" cy="107" r="14"/><circle cx="800" cy="107" r="14"/>
+      </g>
+      <text x="600" y="110" font-family="IBM Plex Mono" font-size="6.5" fill="#7a5018" text-anchor="middle" opacity="0.8">CAFÉ VIEWING  ·  LOOKS DOWN TO COURTS</text>
+      <rect x="290" y="52" width="620" height="76" fill="none" stroke="#141a2a" stroke-width="1.5"/>
+      <text x="278" y="50" font-family="IBM Plex Mono" font-size="7" fill="#c84b1a" text-anchor="end">+66</text>
+      <line x1="282" y1="52" x2="290" y2="52" stroke="#c84b1a" stroke-width="0.8" stroke-dasharray="3,2"/>
+
+      <!-- L3 CAFÉ PARAPET: y=26→52 -->
+      <rect x="290" y="26" width="620" height="26" fill="#1a1006" stroke="#5a3810" stroke-width="1.5"/>
+      <rect x="290" y="26" width="620" height="26" fill="url(#gn-cafe)" opacity="0.5"/>
+      <!-- Railing stanchions -->
+      <g fill="#8a6020" opacity="0.7">
+        <rect x="290" y="22" width="3" height="18"/><rect x="330" y="22" width="3" height="18"/><rect x="370" y="22" width="3" height="18"/>
+        <rect x="410" y="22" width="3" height="18"/><rect x="450" y="22" width="3" height="18"/><rect x="490" y="22" width="3" height="18"/>
+        <rect x="530" y="22" width="3" height="18"/><rect x="570" y="22" width="3" height="18"/><rect x="610" y="22" width="3" height="18"/>
+        <rect x="650" y="22" width="3" height="18"/><rect x="690" y="22" width="3" height="18"/><rect x="730" y="22" width="3" height="18"/>
+        <rect x="770" y="22" width="3" height="18"/><rect x="810" y="22" width="3" height="18"/><rect x="850" y="22" width="3" height="18"/>
+        <rect x="907" y="22" width="3" height="18"/>
+      </g>
+      <!-- Main sign with glow -->
+      <text x="600" y="46" font-family="Cormorant Garamond" font-size="22" fill="#d08828" text-anchor="middle" letter-spacing="10" font-style="italic" filter="url(#glow14)" opacity="0.6">Smash &amp; Rally Sports Complex</text>
+      <text x="600" y="46" font-family="Cormorant Garamond" font-size="22" fill="#e09838" text-anchor="middle" letter-spacing="10" font-style="italic">Smash &amp; Rally Sports Complex</text>
+
+      <!-- ROOF RIDGE -->
+      <polyline points="290,26 600,10 910,26" fill="#0c1a0c" stroke="#2a4a5a" stroke-width="10" stroke-linejoin="round"/>
+      <polyline points="290,26 600,10 910,26" fill="none" stroke="#1a3a1a" stroke-width="1.5"/>
+      <!-- Ridge vents with subtle glow -->
+      <g fill="#2a4a3a" stroke="#1a3a2a" stroke-width="0.8">
+        <rect x="390" y="5" width="22" height="14" rx="4"/><rect x="589" y="0" width="24" height="16" rx="4"/><rect x="790" y="5" width="22" height="14" rx="4"/>
+      </g>
+      <g filter="url(#glow22)" opacity="0.25">
+        <circle cx="401" cy="12" r="10" fill="#60c040"/><circle cx="601" cy="8" r="10" fill="#60c040"/><circle cx="801" cy="12" r="10" fill="#60c040"/>
+      </g>
+
+      <!-- Ground reflections -->
+      <rect x="290" y="502" width="620" height="56" fill="url(#esky)" opacity="0.1" transform="scale(1,-1) translate(0,-1060)"/>
+
+      <!-- DIMENSION BAR -->
+      <line x1="264" y1="478" x2="264" y2="26" stroke="#484038" stroke-width="0.8" marker-start="url(#dar3)" marker-end="url(#da3)"/>
+      <text x="252" y="260" font-family="IBM Plex Mono" font-size="7" fill="#484038" text-anchor="middle" transform="rotate(-90,252,260)">~72FT TOTAL</text>
+      <line x1="290" y1="520" x2="910" y2="520" stroke="#484038" stroke-width="0.8" marker-start="url(#dar3)" marker-end="url(#da3)"/>
+      <text x="600" y="534" font-family="IBM Plex Mono" font-size="8" fill="#484038" text-anchor="middle">42FT BUILDING  (48FT PLOT)</text>
+      <!-- datum lines -->
+      <line x1="264" y1="402" x2="290" y2="402" stroke="#c84b1a" stroke-width="0.6" stroke-dasharray="3,2"/><text x="260" y="400" font-family="IBM Plex Mono" font-size="6.5" fill="#c84b1a" text-anchor="end">+14</text>
+      <line x1="264" y1="128" x2="290" y2="128" stroke="#c84b1a" stroke-width="0.6" stroke-dasharray="3,2"/><text x="260" y="126" font-family="IBM Plex Mono" font-size="6.5" fill="#c84b1a" text-anchor="end">+46</text>
+      <line x1="264" y1="52" x2="290" y2="52" stroke="#c84b1a" stroke-width="0.6" stroke-dasharray="3,2"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="elev-section">E2 — Side + Rear Elevations</div>
+  <div class="elev-grid two">
+    <!-- SIDE -->
+    <div class="elev-card">
+      <div class="elev-label">SIDE ELEVATION · 102.6FT DEPTH</div>
+      <svg viewBox="0 0 680 380" width="100%" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="ssky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#030308"/><stop offset="100%" stop-color="#0a0810"/></linearGradient>
+        <filter id="sg6"><feGaussianBlur stdDeviation="6"/></filter>
+        <filter id="sg14"><feGaussianBlur stdDeviation="14"/></filter>
+      </defs>
+      <rect width="680" height="380" fill="url(#ssky)"/>
+      <rect x="0" y="318" width="680" height="62" fill="#141210"/>
+      <line x1="0" y1="318" x2="680" y2="318" stroke="#2a2820" stroke-width="1.5"/>
+      <!-- Stilt -->
+      <rect x="60" y="256" width="560" height="62" fill="#0e0c0a" stroke="#1c1a16" stroke-width="1"/>
+      <g fill="#080604"><rect x="76" y="268" width="68" height="42" rx="2"/><rect x="174" y="268" width="68" height="42" rx="2"/><rect x="272" y="268" width="68" height="42" rx="2"/><rect x="370" y="268" width="68" height="42" rx="2"/><rect x="468" y="268" width="68" height="42" rx="2"/></g>
+      <rect x="552" y="256" width="68" height="62" fill="#0a1208" stroke="#1a4a1c" stroke-width="1"/>
+      <text x="586" y="290" font-family="IBM Plex Mono" font-size="7" fill="#2a6a2a" text-anchor="middle">ENTRY</text>
+      <!-- L1 Badminton -->
+      <rect x="60" y="80" width="560" height="176" fill="#0c1a0c" stroke="#1a4a1c" stroke-width="1.5"/>
+      <g stroke="#162416" stroke-width="0.8"><line x1="60" y1="90" x2="620" y2="90"/><line x1="60" y1="100" x2="620" y2="100"/><line x1="60" y1="110" x2="620" y2="110"/><line x1="60" y1="120" x2="620" y2="120"/><line x1="60" y1="130" x2="620" y2="130"/><line x1="60" y1="140" x2="620" y2="140"/><line x1="60" y1="150" x2="620" y2="150"/><line x1="60" y1="160" x2="620" y2="160"/><line x1="60" y1="170" x2="620" y2="170"/><line x1="60" y1="180" x2="620" y2="180"/><line x1="60" y1="190" x2="620" y2="190"/><line x1="60" y1="200" x2="620" y2="200"/><line x1="60" y1="210" x2="620" y2="210"/><line x1="60" y1="220" x2="620" y2="220"/><line x1="60" y1="230" x2="620" y2="230"/><line x1="60" y1="240" x2="620" y2="240"/></g>
+      <!-- glazed court strip -->
+      <rect x="60" y="150" width="560" height="52" fill="#0a180a"/>
+      <rect x="60" y="150" width="560" height="52" fill="url(#gn-court)" filter="url(#sg14)" opacity="0.8"/>
+      <rect x="64" y="154" width="552" height="44" fill="none" stroke="#1a5a1a" stroke-width="1"/>
+      <!-- louvre vents -->
+      <g fill="none" stroke="#1a3a1a" stroke-width="0.8"><rect x="80" y="88" width="52" height="26" rx="2"/><rect x="160" y="88" width="52" height="26" rx="2"/></g>
+      <!-- L2 Pickleball -->
+      <rect x="60" y="28" width="560" height="52" fill="#080a14" stroke="#141a2a" stroke-width="1.5"/>
+      <g stroke="#10121e" stroke-width="0.8"><line x1="60" y1="38" x2="620" y2="38"/><line x1="60" y1="48" x2="620" y2="48"/><line x1="60" y1="58" x2="620" y2="58"/><line x1="60" y1="68" x2="620" y2="68"/></g>
+      <rect x="60" y="48" width="560" height="32" fill="#120c04"/>
+      <rect x="60" y="48" width="560" height="32" fill="url(#gn-cafe)" filter="url(#sg6)" opacity="0.6"/>
+      <!-- L3 + Café front end -->
+      <rect x="448" y="28" width="172" height="52" fill="#1a1006" stroke="#5a3810" stroke-width="1"/>
+      <rect x="448" y="28" width="172" height="52" fill="url(#gn-cafe)" opacity="0.4"/>
+      <!-- Roof -->
+      <polyline points="60,28 340,12 620,28" fill="#0c1a0c" stroke="#2a4a5a" stroke-width="8" stroke-linejoin="round"/>
+      <polyline points="60,28 340,12 620,28" fill="none" stroke="#1a3a1a" stroke-width="1.2"/>
+      <rect x="330" y="4" width="20" height="12" rx="3" fill="#2a4a3a"/>
+      <!-- dims -->
+      <line x1="60" y1="348" x2="620" y2="348" stroke="#484038" stroke-width="0.7" marker-start="url(#dar3)" marker-end="url(#da3)"/>
+      <text x="340" y="362" font-family="IBM Plex Mono" font-size="7.5" fill="#484038" text-anchor="middle">102.6FT PLOT DEPTH</text>
+      <line x1="30" y1="318" x2="30" y2="12" stroke="#484038" stroke-width="0.7" marker-start="url(#dar3)" marker-end="url(#da3)"/>
+      <text x="18" y="170" font-family="IBM Plex Mono" font-size="7" fill="#484038" text-anchor="middle" transform="rotate(-90,18,170)">~72FT</text>
+      <!-- level dashes -->
+      <line x1="40" y1="256" x2="60" y2="256" stroke="#c84b1a" stroke-width="0.6" stroke-dasharray="3,2"/><text x="38" y="254" font-family="IBM Plex Mono" font-size="6" fill="#c84b1a" text-anchor="end">+14</text>
+      <line x1="40" y1="80" x2="60" y2="80" stroke="#c84b1a" stroke-width="0.6" stroke-dasharray="3,2"/><text x="38" y="78" font-family="IBM Plex Mono" font-size="6" fill="#c84b1a" text-anchor="end">+46</text>
+      <line x1="40" y1="28" x2="60" y2="28" stroke="#c84b1a" stroke-width="0.6" stroke-dasharray="3,2"/><text x="38" y="26" font-family="IBM Plex Mono" font-size="6" fill="#c84b1a" text-anchor="end">+66</text>
+      </svg>
+    </div>
+    <!-- REAR -->
+    <div class="elev-card">
+      <div class="elev-label">REAR ELEVATION · 42FT WIDTH</div>
+      <svg viewBox="0 0 680 380" width="100%" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="rsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#020206"/><stop offset="100%" stop-color="#080810"/></linearGradient>
+      </defs>
+      <rect width="680" height="380" fill="url(#rsky)"/>
+      <rect x="0" y="318" width="680" height="62" fill="#0e0c0a"/>
+      <line x1="0" y1="318" x2="680" y2="318" stroke="#1e1c18" stroke-width="1.5"/>
+      <!-- Stilt rear -->
+      <rect x="70" y="256" width="540" height="62" fill="#0a0806" stroke="#161412" stroke-width="1"/>
+      <rect x="276" y="276" width="36" height="42" fill="#060504" stroke="#1e1c18" stroke-width="0.7"/><!-- service door -->
+      <rect x="440" y="266" width="70" height="48" fill="#0a0c10" stroke="#161818" stroke-width="0.7"/><!-- stair window -->
+      <g stroke="#111614" stroke-width="0.5"><line x1="440" y1="278" x2="510" y2="278"/><line x1="440" y1="290" x2="510" y2="290"/><line x1="440" y1="302" x2="510" y2="302"/></g>
+      <!-- L1 rear wall -->
+      <rect x="70" y="80" width="540" height="176" fill="#0c1a0c" stroke="#142014" stroke-width="1.5"/>
+      <g stroke="#12180e" stroke-width="0.8"><line x1="70" y1="90" x2="610" y2="90"/><line x1="70" y1="100" x2="610" y2="100"/><line x1="70" y1="110" x2="610" y2="110"/><line x1="70" y1="120" x2="610" y2="120"/><line x1="70" y1="130" x2="610" y2="130"/><line x1="70" y1="140" x2="610" y2="140"/><line x1="70" y1="150" x2="610" y2="150"/><line x1="70" y1="160" x2="610" y2="160"/><line x1="70" y1="170" x2="610" y2="170"/><line x1="70" y1="180" x2="610" y2="180"/><line x1="70" y1="190" x2="610" y2="190"/><line x1="70" y1="200" x2="610" y2="200"/><line x1="70" y1="210" x2="610" y2="210"/><line x1="70" y1="220" x2="610" y2="220"/><line x1="70" y1="240" x2="610" y2="240"/></g>
+      <!-- Louvre vents -->
+      <g fill="none" stroke="#1a3a1a" stroke-width="0.8"><rect x="94" y="92" width="52" height="24" rx="2"/><rect x="172" y="92" width="52" height="24" rx="2"/><rect x="376" y="92" width="52" height="24" rx="2"/><rect x="454" y="92" width="52" height="24" rx="2"/></g>
+      <text x="340" y="178" font-family="IBM Plex Mono" font-size="6.5" fill="#1a3a1a" text-anchor="middle" letter-spacing="2">LOUVRE VENTS — NATURAL VENTILATION</text>
+      <!-- L2 rear -->
+      <rect x="70" y="28" width="540" height="52" fill="#080a14" stroke="#141a2a" stroke-width="1.5"/>
+      <g stroke="#10121e" stroke-width="0.8"><line x1="70" y1="38" x2="610" y2="38"/><line x1="70" y1="48" x2="610" y2="48"/><line x1="70" y1="58" x2="610" y2="58"/><line x1="70" y1="68" x2="610" y2="68"/></g>
+      <!-- Terrace parapet -->
+      <rect x="70" y="14" width="540" height="14" fill="#1a160c" stroke="#3a2a10" stroke-width="1"/>
+      <text x="340" y="24" font-family="IBM Plex Mono" font-size="6" fill="#3a2a10" text-anchor="middle">OPEN TERRACE PARAPET</text>
+      <!-- Roof -->
+      <polyline points="70,28 340,12 610,28" fill="#0c1a0c" stroke="#2a4a5a" stroke-width="8" stroke-linejoin="round"/>
+      <polyline points="70,28 340,12 610,28" fill="none" stroke="#1a3a1a" stroke-width="1.2"/>
+      <!-- dims -->
+      <line x1="70" y1="348" x2="610" y2="348" stroke="#484038" stroke-width="0.7" marker-start="url(#dar3)" marker-end="url(#da3)"/>
+      <text x="340" y="362" font-family="IBM Plex Mono" font-size="7.5" fill="#484038" text-anchor="middle">42FT BUILDING WIDTH</text>
+      <text x="340" y="374" font-family="IBM Plex Mono" font-size="6.5" fill="#383028" text-anchor="middle">REAR ELEVATION · SCALE NTS · PRELIMINARY</text>
+      </svg>
+    </div>
+  </div>
+</div><!-- end elev-wrap -->
+
+<!-- ═══ REVENUE PANEL ═══ -->
+<div class="rev-wrap" id="rev">
+  <div style="font-family:'Cormorant Garamond',serif;font-size:clamp(22px,3vw,36px);letter-spacing:4px;color:var(--bright);margin-bottom:4px;font-style:italic;">Revenue Projections</div>
+  <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:24px;">ANNUAL · SMASH &amp; RALLY SPORTS COMPLEX · CHENNAI · 2026</div>
+  <div class="rev-cards">
+    <div class="rev-card"><div class="rc-n">01</div><div class="rc-title">Badminton Courts × 2</div><div class="rc-value">₹40 – 58 L/yr</div><div class="rc-note">₹350–500/hr · 16hrs/day · 365 days · 2 courts<br>Peak 6–9am & 5–10pm · 75% occ. target</div></div>
+    <div class="rev-card"><div class="rc-n">02</div><div class="rc-title">Pickleball Courts × 2</div><div class="rc-value">₹25 – 36 L/yr</div><div class="rc-note">₹500–700/hr · Chennai's fastest growing sport<br>Extremely low supply · corporate crowd</div></div>
+    <div class="rev-card"><div class="rc-n">03</div><div class="rc-title">Coaching Academy</div><div class="rc-value">₹36 – 90 L/yr</div><div class="rc-note">₹1,000–1,500/student/month · 30–50 students<br>Morning batches fill dead off-peak hours</div></div>
+    <div class="rev-card"><div class="rc-n">04</div><div class="rc-title">Annual Memberships</div><div class="rc-value">₹10 – 27 L/yr</div><div class="rc-note">₹10K–18K/yr · 100–150 members<br>Guaranteed base revenue · priority booking</div></div>
+    <div class="rev-card"><div class="rc-n">05</div><div class="rc-title">Café + F&B</div><div class="rc-value">₹8 – 12 L/yr</div><div class="rc-note">₹70K–1L/month net · 35+ covers across 2 levels<br>Sports nutrition · coffee · meals</div></div>
+    <div class="rev-card"><div class="rc-n">06</div><div class="rc-title">Pro Shop + Retail</div><div class="rc-value">₹5 – 7 L/yr</div><div class="rc-note">₹40K–60K/month · ground floor location<br>Rackets · paddles · shoes · apparel</div></div>
+    <div class="rev-card"><div class="rc-n">07</div><div class="rc-title">Tournaments + Events</div><div class="rc-value">₹9 – 18 L/yr</div><div class="rc-note">₹75K–1.5L/event · 12 events/yr<br>Corporate leagues · city championships</div></div>
+    <div class="rev-card"><div class="rc-n">08</div><div class="rc-title">Stilt Parking</div><div class="rc-value">₹4 – 6 L/yr</div><div class="rc-note">₹50/hr · 8 bays · 10hrs · 365 days<br>Egmore belt — strong commercial demand</div></div>
+    <div class="rev-card"><div class="rc-n">09</div><div class="rc-title">Terrace + Streaming</div><div class="rc-value">₹3 – 8 L/yr</div><div class="rc-note">Events · yoga · twilight sessions<br>YouTube / Instagram live · sponsorships</div></div>
+  </div>
+  <div class="rev-total">
+    <div><div class="rt-label">TOTAL ANNUAL REVENUE POTENTIAL</div><div class="rt-sub">Project cost ₹1.5–1.8Cr · Payback: 10–16 months</div></div>
+    <div class="rt-val">₹1.4Cr – 2.6Cr / yr</div>
+  </div>
+  <div class="notes-grid">
+    <div class="note-card"><h4>Court Dimensions — Official</h4><ul>
+      <li>Badminton: 43.9ft × 20ft (BWF) — 2 courts = 42ft exact</li>
+      <li>Pickleball: 44ft × 20ft (IFP) — same layout, same fit</li>
+      <li>Both run lengthwise into 87.6ft depth</li>
+      <li>Badminton clear ht required: 30ft → 32ft provided ✓</li>
+      <li>Pickleball clear ht required: 20ft → 20ft provided ✓</li>
+    </ul></div>
+    <div class="note-card"><h4>PEB Structure</h4><ul>
+      <li>Ground: RCC stilt — isolated footings + tie beams + flat slab</li>
+      <li>L1–L2: PEB portal frame — 42ft clear span, no internal columns</li>
+      <li>Pitched roof: GI 0.5mm colour-coated</li>
+      <li>15% polycarbonate skylight + ridge ventilators</li>
+      <li>Vendors: Tata BlueScope · Kirby · Interarch · Pennar</li>
+    </ul></div>
+    <div class="note-card"><h4>Regulatory — Critical</h4><ul>
+      <li>CMDA plan approval — licensed architect mandatory</li>
+      <li>~72ft on 20ft road → height relaxation application</li>
+      <li>Sports/Assembly classification — NBC 2016</li>
+      <li>Fire NOC (mandatory for assembly occupancy)</li>
+      <li>Master Plan zoning check — Puliyur, Egmore belt</li>
+    </ul></div>
+    <div class="note-card"><h4>Next Steps</h4><ul>
+      <li>Soil test — 2 bore holes, 8–10m depth minimum</li>
+      <li>Engage Chennai-registered architect for approvals</li>
+      <li>PEB quotes from 3 vendors minimum</li>
+      <li>Confirm zoning / land use classification</li>
+      <li>Develop full project BOQ from this schematic</li>
+    </ul></div>
+  </div>
+</div>
+
+</div><!-- end viewport -->
+</div><!-- end app -->
+
+<script>
+function show(id, el) {
+  document.querySelectorAll('.sheet-wrap, .elev-wrap, .rev-wrap').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+}
+</script>
+</body>
+</html>
